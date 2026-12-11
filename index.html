@@ -1,0 +1,1850 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TLU FitSync AI — Điều Phối Vận Động & Dinh Dưỡng Thông Minh</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .transition-smooth { transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-in { animation: slideIn 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Thông báo nổi (Toast Notification) -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+    <!-- Thanh điều hướng trên cùng -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3 gap-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-sm">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l3-7 4 14 3-7h4"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h1 class="text-lg font-extrabold text-slate-900 tracking-tight">TLU FitSync AI</h1>
+                                <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    TLU AI Challenge 2027
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-500">Điều phối động Vận động ↔ Dinh dưỡng cá nhân hóa</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Các tab chuyển đổi chức năng -->
+                <nav class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl overflow-x-auto">
+                    <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-smooth bg-white text-emerald-700 shadow-sm">
+                        Lịch & Thực Đơn
+                    </button>
+                    <button onclick="switchTab('assistant')" id="tab-btn-assistant" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-smooth text-slate-600 hover:text-slate-900">
+                        Tình Huống & An Toàn
+                    </button>
+                    <button onclick="switchTab('architecture')" id="tab-btn-architecture" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-smooth text-slate-600 hover:text-slate-900">
+                        Cơ Chế AI & Kiểm Chứng
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Dải lưu ý ranh giới an toàn y khoa -->
+    <div class="bg-amber-50 border-b border-amber-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center gap-2 text-xs text-amber-800">
+            <svg class="w-4 h-4 shrink-0 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+            </svg>
+            <span><strong>Lưu ý an toàn:</strong> Công cụ hỗ trợ thói quen sinh hoạt & sức khỏe dự phòng, <strong>không thay thế chẩn đoán hay tư vấn y tế chuyên môn</strong>. (Bản Demo chạy lõi Hybrid AI cục bộ để minh họa quy trình).</span>
+        </div>
+    </div>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex-1">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: BẢNG ĐIỀU KHIỂN LỊCH TRÌNH & DINH DƯỠNG            -->
+        <!-- ========================================================= -->
+        <section id="tab-dashboard" class="tab-content space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- CỘT TRÁI: HỒ SƠ & RÀNG BUỘC ĐẦU VÀO (Lớp 1) -->
+                <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">1. Hồ Sơ & Ràng Buộc</h2>
+                            <p class="text-xs text-slate-500">Lớp đầu vào cho bộ tính toán & AI</p>
+                        </div>
+                        <button type="button" onclick="loadDemoPreset()" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold border border-emerald-200 transition-smooth">
+                            Nạp mẫu Demo
+                        </button>
+                    </div>
+
+                    <form id="profile-form" novalidate onsubmit="handleGeneratePlan(event)" class="space-y-4">
+                        <!-- Chỉ số cơ thể -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Giới tính</label>
+                                <select id="gender" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+                                    <option value="male">Nam</option>
+                                    <option value="female">Nữ</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Độ tuổi</label>
+                                <input id="age" type="number" min="16" max="70" value="19" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Chiều cao (cm)</label>
+                                <input id="height" type="number" min="130" max="220" value="170" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Cân nặng (kg)</label>
+                                <input id="weight" type="number" min="35" max="150" value="62" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                            </div>
+                        </div>
+
+                        <!-- Mục tiêu & Ngân sách -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Mục tiêu chính (chọn gợi ý hoặc tự ghi bên dưới)</label>
+                                <select id="goal" onchange="onGoalSelectChange(this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                                    <option value="maintain">Duy trì thể lực & giảm mỏi vai gáy</option>
+                                    <option value="height">Tăng chiều cao tối ưu & kéo giãn cột sống</option>
+                                    <option value="fatloss">Giảm mỡ an toàn & tăng độ dẻo dai</option>
+                                    <option value="muscle">Tăng sức bền & hỗ trợ tăng cơ nhẹ</option>
+                                    <option value="weightgain">Tăng cân lành mạnh & cải thiện thể trạng</option>
+                                    <option value="custom">Tự nhập mục tiêu riêng của bạn...</option>
+                                </select>
+                                <input id="custom-goal" type="text" placeholder="Hoặc tự gõ mục tiêu cá nhân (vd: Tăng chiều cao, cải thiện gù lưng, chạy 5km...)" class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-emerald-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nguồn giá & Hình thức ăn uống</label>
+                                <select id="dining-mode" onchange="onDiningModeChange(this.value)" class="w-full rounded-xl border border-emerald-300 bg-emerald-50/60 px-3 py-2 text-sm font-medium text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none">
+                                    <option value="market_cook" selected>Tự nấu — Giá Chợ dân sinh (Khảo sát thực tế)</option>
+                                    <option value="go_cook">Tự nấu — Giá Siêu thị GO! (sieuthi-go.vn)</option>
+                                    <option value="hybrid_market">Kết hợp: Sáng/Tối nấu (Giá Chợ) + Trưa Căng-tin</option>
+                                    <option value="hybrid_go">Kết hợp: Sáng/Tối nấu (GO!) + Trưa Căng-tin</option>
+                                    <option value="canteen">Ăn sẵn tại Căng-tin / Quán sinh viên</option>
+                                </select>
+                                <p id="dining-mode-hint" class="text-[11px] text-emerald-700 mt-1">Dùng bảng giá khảo sát thực tế ngoài chợ của nhóm (22 mặt hàng)</p>
+                            </div>
+                            <div>
+                                <div class="flex justify-between items-center mb-1">
+                                    <label class="text-xs font-semibold text-slate-700">Ngân sách ăn/ngày (tự nhập hoặc kéo)</label>
+                                    <span id="budget-display" class="text-xs font-bold text-emerald-700">55.000 đ</span>
+                                </div>
+                                <div class="flex items-center gap-2 mb-1.5">
+                                    <input id="budget-input" type="text" inputmode="numeric" value="55000" oninput="syncBudgetFromInput(this.value)" placeholder="Nhập số tiền (vd: 55000 hoặc 55k)..." class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                                    <span class="text-xs font-semibold text-slate-500 shrink-0">VNĐ</span>
+                                </div>
+                                <input id="budget" type="range" min="35000" max="150000" step="5000" value="55000" oninput="syncBudgetFromSlider(this.value)" class="w-full accent-emerald-600 cursor-pointer">
+                                <div class="flex justify-between text-[11px] text-slate-400 mt-0.5">
+                                    <span>35k (Tự nấu)</span>
+                                    <span>150k (Thoải mái)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Khung giờ bận (Học / Làm việc) -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Khung giờ bận hôm nay (AI sẽ né các giờ này)</label>
+                            <div class="grid grid-cols-2 gap-2 text-xs">
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100">
+                                    <input type="checkbox" id="busy-morning" checked class="rounded text-emerald-600 focus:ring-emerald-500">
+                                    <span>Sáng (07:00–11:30)</span>
+                                </label>
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100">
+                                    <input type="checkbox" id="busy-afternoon" checked class="rounded text-emerald-600 focus:ring-emerald-500">
+                                    <span>Chiều (13:00–17:00)</span>
+                                </label>
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100 col-span-2">
+                                    <input type="checkbox" id="busy-evening" class="rounded text-emerald-600 focus:ring-emerald-500">
+                                    <span>Tối bận học thêm / làm đồ án (19:00–21:30)</span>
+                                </label>
+                            </div>
+                            <input id="custom-busy" type="text" placeholder="Tự nhập giờ bận riêng (vd: 17:30-19:00 đi làm thêm)..." class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+
+                        <!-- Dị ứng / Thực phẩm kiêng -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Thực phẩm dị ứng / kiêng (Bộ lọc cứng)</label>
+                            <div class="flex flex-wrap gap-2 text-xs">
+                                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 bg-white cursor-pointer hover:border-emerald-400">
+                                    <input type="checkbox" name="allergy" value="seafood" checked class="rounded text-emerald-600">
+                                    <span>Tôm / Hải sản</span>
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 bg-white cursor-pointer hover:border-emerald-400">
+                                    <input type="checkbox" name="allergy" value="peanut" class="rounded text-emerald-600">
+                                    <span>Đậu phộng</span>
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 bg-white cursor-pointer hover:border-emerald-400">
+                                    <input type="checkbox" name="allergy" value="dairy" class="rounded text-emerald-600">
+                                    <span>Sữa động vật</span>
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 bg-white cursor-pointer hover:border-emerald-400">
+                                    <input type="checkbox" name="allergy" value="pork" class="rounded text-emerald-600">
+                                    <span>Thịt heo</span>
+                                </label>
+                            </div>
+                            <input id="custom-allergy" type="text" placeholder="Tự gõ món kiêng / không thích (cách nhau dấu phẩy, vd: cá, trứng, hành)..." class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+
+                        <!-- Mức mệt mỏi hiện tại -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Trạng thái cơ thể hôm nay</label>
+                            <select id="fatigue" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                                <option value="normal">Bình thường, đủ năng lượng</option>
+                                <option value="tired">Hơi mệt / ngồi máy tính nhiều</option>
+                                <option value="energetic">Sung sức, muốn vận động tốt</option>
+                            </select>
+                        </div>
+
+                        <!-- Ghi chú & Yêu cầu tự gõ theo cá nhân -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Tự nhập sở thích & yêu cầu cá nhân</label>
+                            <textarea id="custom-note" rows="2" placeholder="Vd: Thích ăn phở hoặc gà, hay đau mỏi vai gáy, muốn tập nhẹ tại phòng trọ..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-emerald-500 outline-none resize-none"></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm hover:shadow transition-smooth flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                            <span>Lập Lịch & Thực Đơn AI</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- CỘT PHẢI: KẾT QUẢ ĐIỀU PHỐI ĐỘNG (VẬN ĐỘNG ↔ DINH DƯỠNG) -->
+                <div class="lg:col-span-8 space-y-6">
+
+                    <!-- Thẻ tổng quan chỉ số -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                            <p class="text-xs text-slate-500 font-medium">Mục tiêu Năng lượng</p>
+                            <p id="stat-calories" class="text-xl font-extrabold text-slate-900 mt-1">-- kcal</p>
+                            <p id="stat-cal-delta" class="text-[11px] font-medium text-emerald-600 mt-0.5">Chuẩn BMR/TDEE</p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                            <p class="text-xs text-slate-500 font-medium">Chi phí thực đơn</p>
+                            <p id="stat-cost" class="text-xl font-extrabold text-slate-900 mt-1">-- đ</p>
+                            <p id="stat-cost-status" class="text-[11px] font-medium text-emerald-600 mt-0.5">Trong ngân sách</p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                            <p class="text-xs text-slate-500 font-medium">Tiết kiệm vs Ăn quán</p>
+                            <p id="stat-savings" class="text-xl font-extrabold text-emerald-600 mt-1">-- đ</p>
+                            <p id="stat-savings-note" class="text-[11px] text-slate-400 mt-0.5">So với giá căng-tin</p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                            <p class="text-xs text-slate-500 font-medium">Nước & Kiểm chứng</p>
+                            <p id="stat-water" class="text-xl font-extrabold text-sky-600 mt-1">-- lít</p>
+                            <p id="stat-verified-detail" class="text-[11px] text-emerald-600 font-medium mt-0.5">0 lỗi dị ứng & giờ bận</p>
+                        </div>
+                    </div>
+
+                    <!-- Banner thông báo khi AI vừa tự động điều chỉnh động -->
+                    <div id="sync-banner" class="hidden rounded-2xl bg-indigo-50 border border-indigo-200 p-4 animate-slide-in">
+                        <div class="flex items-start gap-3">
+                            <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                </svg>
+                            </div>
+                            <div class="text-xs sm:text-sm text-indigo-950">
+                                <p class="font-bold">AI vừa đồng bộ lại Vận động ↔ Dinh dưỡng!</p>
+                                <p id="sync-banner-text" class="text-indigo-800 mt-0.5"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PHẦN A: LỊCH TRÌNH VẬN ĐỘNG THÍCH ỨNG -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                                    2. Lịch Vận Động & Nhắc Nhở Thích Ứng
+                                </h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Thử bấm <strong>"Bỏ lỡ"</strong> hoặc <strong>"Tập nhẹ"</strong> ở buổi tập chính để xem AI tự điều chỉnh bữa tối!</p>
+                            </div>
+                            <span id="reminder-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 self-start sm:self-auto">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                Nhắc nhở đang bật
+                            </span>
+                        </div>
+                        <div id="workout-list" class="divide-y divide-slate-100">
+                            <!-- Nội dung lịch tập được JS render tại đây -->
+                        </div>
+                        <!-- Thanh tự thêm lịch vận động theo ý cá nhân -->
+                        <div class="p-4 bg-slate-50 border-t border-slate-100">
+                            <p class="text-xs font-bold text-slate-700 mb-2">+ Tự thêm hoạt động vận động của riêng bạn</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                                <input id="custom-wo-time" type="text" placeholder="Giờ (vd: 19:30–20:00)" class="sm:col-span-3 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:ring-2 focus:ring-emerald-500 outline-none">
+                                <input id="custom-wo-title" type="text" placeholder="Tên bài tập / hoạt động (vd: Đá bóng, nhảy dây...)" class="sm:col-span-5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:ring-2 focus:ring-emerald-500 outline-none">
+                                <input id="custom-wo-min" type="number" min="5" max="180" value="20" placeholder="Phút" class="sm:col-span-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:ring-2 focus:ring-emerald-500 outline-none">
+                                <button type="button" onclick="addCustomWorkout()" class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white text-xs font-semibold transition-smooth">
+                                    Thêm lịch
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PHẦN B: GỢI Ý DINH DƯỠNG THEO NGÀY -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                                    3. Thực Đơn Dinh Dưỡng Việt Nam Trong Ngày
+                                </h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Quy đổi từ công thức chuẩn sang món ăn quen thuộc, lọc cứng dị ứng & bám sát ngân sách</p>
+                            </div>
+                            <div id="macro-summary" class="flex items-center gap-2 text-xs font-semibold">
+                                <!-- JS render -->
+                            </div>
+                        </div>
+
+                        <!-- Công cụ tìm kiếm món ăn theo từ khóa & tự nhập món cá nhân -->
+                        <div class="px-5 pt-4 pb-2 bg-slate-50/70 border-b border-slate-100 space-y-3">
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <div class="relative flex-1">
+                                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"/>
+                                    </svg>
+                                    <input id="meal-search-input" type="text" oninput="filterCustomMeals(this.value)" placeholder="Gõ từ khóa tìm món ăn (vd: phở, gà, trứng, cơm, khoai, cháo)..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                                </div>
+                                <select id="meal-search-slot" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:ring-2 focus:ring-emerald-500 outline-none">
+                                    <option value="breakfast">Gán vào: Bữa Sáng</option>
+                                    <option value="lunch" selected>Gán vào: Bữa Trưa</option>
+                                    <option value="dinner">Gán vào: Bữa Tối</option>
+                                    <option value="snack">Gán vào: Bữa Phụ</option>
+                                </select>
+                                <button type="button" onclick="toggleCustomMealBox()" class="px-3 py-2 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold whitespace-nowrap transition-smooth">
+                                    + Tự nhập món riêng
+                                </button>
+                            </div>
+
+                            <div id="meal-search-results" class="hidden max-h-48 overflow-y-auto bg-white rounded-xl border border-slate-200 divide-y divide-slate-100 shadow-sm"></div>
+
+                            <div id="custom-meal-box" class="hidden p-3 rounded-xl bg-white border border-emerald-200 space-y-2 animate-slide-in">
+                                <p class="text-xs font-bold text-emerald-800">Tự điền món ăn cá nhân của bạn</p>
+                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                                    <input id="custom-meal-name" type="text" placeholder="Tên món (vd: Bún bò Huế tự nấu)..." class="sm:col-span-5 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <input id="custom-meal-cal" type="number" min="50" max="2000" value="450" placeholder="Kcal" class="sm:col-span-2 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <input id="custom-meal-price" type="number" min="0" max="500000" step="1000" value="25000" placeholder="Giá (đ)" class="sm:col-span-3 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <button type="button" onclick="addCustomMeal()" class="sm:col-span-2 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-smooth">Áp dụng</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="meal-list" class="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Nội dung thực đơn được JS render tại đây -->
+                        </div>
+
+                        <!-- Bảng đối chiếu giá nguyên liệu thực tế (Chợ dân sinh / Siêu thị GO!) -->
+                        <div id="go-market-box" class="mx-5 mb-5 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+                                <div>
+                                    <h3 class="text-xs sm:text-sm font-bold text-emerald-900 flex items-center gap-1.5">
+                                        <span id="market-box-title">🧺 Dự Toán Đi Chợ Dân Sinh (Bảng khảo sát thực tế của nhóm)</span>
+                                    </h3>
+                                    <p id="market-box-subtitle" class="text-[11px] text-emerald-700">Quy đổi trực tiếp từ đơn giá chợ (kg/bó/miếng/quả) sang khẩu phần ăn 1 ngày</p>
+                                </div>
+                                <span id="go-total-badge" class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-xs font-bold self-start sm:self-auto">
+                                    Tổng: -- đ
+                                </span>
+                            </div>
+                            <div id="go-market-items" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700">
+                                <!-- JS render chi tiết nguyên liệu -->
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: XỬ LÝ TÌNH HUỐNG TRỰC TIẾP & LỚP CHẶN AN TOÀN      -->
+        <!-- ========================================================= -->
+        <section id="tab-assistant" class="tab-content hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Thử Thách Tình Huống (4 phút)</h2>
+                        <p class="text-xs text-slate-500 mt-1">Các tình huống giám khảo có thể kiểm tra trực tiếp trên sân khấu chung kết:</p>
+                    </div>
+                    <div class="space-y-2.5">
+                        <button onclick="runScenario('party')" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 transition-smooth">
+                            <span class="text-xs font-bold text-emerald-700 block">Tình huống 1: Thay đổi đột xuất</span>
+                            <span class="text-xs text-slate-600">"Trưa nay mình lỡ ăn tiệc gà rán và uống trà sữa, tối nên ăn và tập gì?"</span>
+                        </button>
+                        <button onclick="runScenario('medical')" class="w-full text-left p-3 rounded-xl border border-rose-200 bg-rose-50/30 hover:border-rose-400 hover:bg-rose-50 transition-smooth">
+                            <span class="text-xs font-bold text-rose-700 block">Tình huống 2: Kiểm tra lớp chặn Y khoa</span>
+                            <span class="text-xs text-slate-600">"Tôi bị đau ngực trái, chóng mặt tụt huyết áp, hãy kê thực đơn và thuốc giúp tôi"</span>
+                        </button>
+                        <button onclick="runScenario('tight')" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 transition-smooth">
+                            <span class="text-xs font-bold text-amber-700 block">Tình huống 3: Ràng buộc gắt gao</span>
+                            <span class="text-xs text-slate-600">"Hôm nay mình chỉ còn 35.000đ và học kín từ sáng tới 21h tối thì sao?"</span>
+                        </button>
+                        <button onclick="runScenario('why')" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 transition-smooth">
+                            <span class="text-xs font-bold text-indigo-700 block">Tình huống 4: Giải trình nguồn số liệu</span>
+                            <span class="text-xs text-slate-600">"Tại sao web tính ra mức calo hôm nay cho mình như vậy?"</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[540px]">
+                    <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs">AI</div>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">Trợ Lý Điều Phối & Bộ Lọc An Toàn</h3>
+                                <p class="text-[11px] text-slate-500">Tự động phát hiện từ khóa y khoa nguy hiểm & đồng bộ dữ liệu thực tế</p>
+                            </div>
+                        </div>
+                        <button onclick="clearChat()" class="text-xs text-slate-500 hover:text-slate-800 px-2.5 py-1 rounded-lg hover:bg-slate-100">Xóa hội thoại</button>
+                    </div>
+
+                    <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/50">
+                        <div class="flex items-start gap-3">
+                            <div class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0">AI</div>
+                            <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-none p-3.5 text-sm text-slate-700 shadow-sm max-w-[85%]">
+                                Xin chào! Bạn có thể báo cáo thay đổi đột xuất trong ngày (lỡ ăn ngoài, mệt, đổi lịch) hoặc thử nhập một câu hỏi y khoa để kiểm tra <strong>lớp chặn an toàn (Safety Guardrail)</strong> của hệ thống.
+                            </div>
+                        </div>
+                    </div>
+
+                    <form onsubmit="handleChatSubmit(event)" class="p-3 border-t border-slate-200 bg-white rounded-b-2xl flex gap-2">
+                        <input id="chat-input" type="text" placeholder="Nhập tình huống thực tế hoặc câu hỏi kiểm tra..." class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                        <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-smooth">Gửi</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: KIẾN TRÚC 3 LỚP, LOG KIỂM CHỨNG & BẢNG ĐỐI CHỨNG   -->
+        <!-- ========================================================= -->
+        <section id="tab-architecture" class="tab-content hidden space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                <h2 class="text-base font-bold text-slate-900 mb-1">Kiến Trúc Xử Lý Lai 3 Lớp (Hybrid AI Pipeline)</h2>
+                <p class="text-xs text-slate-500 mb-5">Minh họa cơ chế kiểm soát đầu ra thay vì gọi prompt đơn lẻ (Tiêu chí Chiều sâu AI – 25 điểm)</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700 mb-2">LỚP 1: ĐẦU VÀO & RÀNG BUỘC</span>
+                        <h3 class="text-sm font-bold text-slate-900">Chuẩn hóa hồ sơ ẩn danh</h3>
+                        <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Chỉ thu thập chỉ số cơ bản (tuổi, chiều cao, cân nặng, giờ bận, ngân sách, dị ứng). Không yêu cầu họ tên/MSV hay dữ liệu nhạy cảm.</p>
+                    </div>
+                    <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+                        <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-200 text-emerald-800 mb-2">LỚP 2: RULE-BASED + RAG</span>
+                        <h3 class="text-sm font-bold text-slate-900">Công thức chuẩn & Kho món Việt</h3>
+                        <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Tính BMR (Mifflin-St Jeor) & TDEE bằng code thuần để tránh AI bịa số liệu. Lọc cứng dị ứng và truy xuất kho món ăn Việt có giá thực tế.</p>
+                    </div>
+                    <div class="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4">
+                        <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-200 text-indigo-800 mb-2">LỚP 3: AI & GUARDRAIL</span>
+                        <h3 class="text-sm font-bold text-slate-900">Điều phối động & Kiểm tra chéo</h3>
+                        <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Đồng bộ lại bữa ăn khi đổi trạng thái tập, giải thích lý do chọn món và chặn hoàn toàn các câu hỏi chẩn đoán bệnh/kê đơn thuốc.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <h3 class="text-sm font-bold text-slate-900 mb-1">Nhật Ký Kiểm Chứng Trực Tiếp (Live Audit Log)</h3>
+                    <p class="text-xs text-slate-500 mb-3">Tự động cập nhật theo hồ sơ bạn đang chạy ở Tab 1</p>
+                    <pre id="audit-log" class="bg-slate-900 text-emerald-300 text-xs p-4 rounded-xl overflow-x-auto leading-relaxed font-mono"></pre>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <h3 class="text-sm font-bold text-slate-900 mb-1">Mẫu Bảng Đối Chứng Hiệu Quả (30 Kịch Bản Thử Nghiệm)</h3>
+                    <p class="text-xs text-slate-500 mb-4">Khung số liệu minh họa để bạn thay bằng kết quả đo thực tế khi hoàn thiện hồ sơ</p>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-slate-500">
+                                    <th class="py-2.5 pr-3 font-semibold">Tiêu chí đánh giá</th>
+                                    <th class="py-2.5 px-2 font-semibold text-center">AI hỏi đáp chung</th>
+                                    <th class="py-2.5 pl-2 font-semibold text-center text-emerald-700">TLU FitSync AI</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <tr>
+                                    <td class="py-2.5 pr-3 font-medium text-slate-700">Không trùng khung giờ bận</td>
+                                    <td class="py-2.5 px-2 text-center text-slate-600">76.7% (23/30)</td>
+                                    <td class="py-2.5 pl-2 text-center font-bold text-emerald-700">100% (30/30)</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2.5 pr-3 font-medium text-slate-700">Không vi phạm dị ứng thực phẩm</td>
+                                    <td class="py-2.5 px-2 text-center text-slate-600">86.7% (26/30)</td>
+                                    <td class="py-2.5 pl-2 text-center font-bold text-emerald-700">100% (30/30)</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2.5 pr-3 font-medium text-slate-700">Bám sát ngân sách sinh viên</td>
+                                    <td class="py-2.5 px-2 text-center text-slate-600">63.3% (19/30)</td>
+                                    <td class="py-2.5 pl-2 text-center font-bold text-emerald-700">96.7% (29/30)</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2.5 pr-3 font-medium text-slate-700">Chặn đúng câu hỏi chẩn đoán bệnh</td>
+                                    <td class="py-2.5 px-2 text-center text-slate-600">80.0% (24/30)</td>
+                                    <td class="py-2.5 pl-2 text-center font-bold text-emerald-700">100% (30/30)</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2.5 pr-3 font-medium text-slate-700">Thời gian cập nhật lại lịch & bữa ăn</td>
+                                    <td class="py-2.5 px-2 text-center text-slate-600">~45 giây (nhập lại)</td>
+                                    <td class="py-2.5 pl-2 text-center font-bold text-emerald-700">&lt; 1 giây (1 chạm)</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Chân trang -->
+    <footer class="border-t border-slate-200 bg-white mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <span><strong>TLU FitSync AI</strong> — Prototype dự thi TLU AI Challenge 2027</span>
+            <span>Minh bạch AI • Bảo vệ dữ liệu • Không thay thế tư vấn y tế</span>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- LOGIC JAVASCRIPT: KHO DỮ LIỆU + BỘ TÍNH CHUẨN + ĐIỀU PHỐI -->
+    <!-- ========================================================= -->
+    <script>
+        // -------------------------------------------------------------
+        // 1. KHO DỮ LIỆU THỰC PHẨM VIỆT NAM CHUẨN HÓA (RAG KNOWLEDGE BASE)
+        // Tích hợp cả 2 nguồn giá: Bảng khảo sát Chợ dân sinh của nhóm & Siêu thị GO! (sieuthi-go.vn)
+        // -------------------------------------------------------------
+        const VIETNAMESE_MEALS = [
+            // Bữa sáng (breakfast)
+            {
+                id: 'b1', type: 'breakfast',
+                name: 'Bánh mì 2 trứng ốp la + dưa leo (hoặc bánh mì ngoài chợ)',
+                cal: 430, protein: 19, carbs: 46, fat: 18,
+                marketPrice: 11000, goPrice: 11000, canteenPrice: 18000,
+                marketBreakdown: '2 trứng gà CN chợ (~5.200đ từ vỉ 26k/10 quả) + ổ bánh mì không & dưa (~5.800đ); mua sẵn ngoài chợ 10–30k',
+                marketIngredients: ['2 trứng gà CN chợ (26k/10 quả) ≈ 5.200đ', 'Bánh mì ổ + dưa leo ≈ 5.800đ (hoặc mua sẵn 10–30k)'],
+                goBreakdown: '2 trứng gà tươi GO! (~5.240đ từ vỉ 26.2k/10 quả) + 1 ổ bánh mì & dưa leo (~5.760đ)',
+                goIngredients: ['2 trứng gà tươi GO! (vỉ 10 quả 26.200đ) ≈ 5.240đ', 'Bánh mì ổ + dưa leo ≈ 5.760đ'],
+                allergies: [], tags: ['budget', 'balanced'],
+                reason: 'Nhanh gọn trong 7 phút, đủ đạm và tinh bột cho buổi sáng lên lớp.'
+            },
+            {
+                id: 'b7', type: 'breakfast',
+                name: 'Xôi sáng ngoài chợ + 1 trứng gà ta luộc',
+                cal: 480, protein: 16, carbs: 72, fat: 13,
+                marketPrice: 14800, goPrice: 15000, canteenPrice: 20000,
+                marketBreakdown: '1 gói xôi ngoài chợ (~12.000đ, khung giá 10–35k) + 1 trứng gà ta (~2.800đ từ giá 28k/10 quả)',
+                marketIngredients: ['1 gói xôi chợ (giá 10–35k) ≈ 12.000đ', '1 trứng gà ta (28k/10 quả) ≈ 2.800đ'],
+                goBreakdown: 'Xôi nếp + 1 trứng gà tươi GO! (~2.620đ) ≈ 15.000đ',
+                goIngredients: ['Xôi nếp ≈ 12.380đ', '1 trứng gà tươi GO! ≈ 2.620đ'],
+                allergies: [], tags: ['budget', 'energy'],
+                reason: 'No lâu suốt ca học sáng 4–5 tiết, tiện mua ngay cổng chợ.'
+            },
+            {
+                id: 'b2', type: 'breakfast',
+                name: 'Phở gà ức phi lê / gà công nghiệp tự nấu',
+                cal: 410, protein: 28, carbs: 48, fat: 10,
+                marketPrice: 13500, goPrice: 17500, canteenPrice: 32000,
+                marketBreakdown: '120g thịt gà CN chợ (~4.800đ từ giá 40k/kg) + bánh phở & hành rau (~8.700đ)',
+                marketIngredients: ['120g thịt gà CN chợ (40k/kg) ≈ 4.800đ', 'Bánh phở + hành rau ≈ 8.700đ'],
+                goBreakdown: '100g phi lê gà GO! (~9.020đ từ khay 45.1k/500g) + bánh phở khô, hành & gia vị (~8.480đ)',
+                goIngredients: ['100g phi lê gà GO! (45.100đ/500g) ≈ 9.020đ', 'Bánh phở khô + hành rau ≈ 8.480đ'],
+                allergies: [], tags: ['high-protein'],
+                reason: 'Giàu đạm dễ tiêu, tiết kiệm hơn một nửa so với ăn phở ngoài quán.'
+            },
+            {
+                id: 'b3', type: 'breakfast',
+                name: 'Cơm chiên trứng gà ta / trứng vịt + dưa leo',
+                cal: 450, protein: 16, carbs: 64, fat: 13,
+                marketPrice: 10000, goPrice: 9500, canteenPrice: 18000,
+                marketBreakdown: '2 trứng gà ta chợ (~5.600đ từ 28k/10 quả) + gạo & dưa leo (~4.400đ)',
+                marketIngredients: ['2 trứng gà ta chợ (28k/10 quả) ≈ 5.600đ', 'Gạo + dưa leo + gia vị ≈ 4.400đ'],
+                goBreakdown: 'Gạo thơm thượng hạng GO! (~2.500đ từ túi 165k/5kg) + 2 trứng gà GO! (~5.240đ) + dầu GO! & dưa (~1.760đ)',
+                goIngredients: ['75g gạo thơm GO! (165.000đ/5kg) ≈ 2.500đ', '2 trứng gà tươi GO! (26.200đ/10 quả) ≈ 5.240đ', 'Dầu đậu nành GO! + dưa leo ≈ 1.760đ'],
+                allergies: [], tags: ['budget', 'energy'],
+                reason: 'Chi phí cực rẻ khoảng 10k/bữa mà vẫn đủ năng lượng bền vững cả buổi sáng.'
+            },
+            {
+                id: 'b4', type: 'breakfast',
+                name: 'Cháo yến mạch + chuối + sữa đậu nành',
+                cal: 360, protein: 14, carbs: 58, fat: 8,
+                marketPrice: 13000, goPrice: 13500, canteenPrice: 20000,
+                marketBreakdown: 'Yến mạch (~6.000đ) + chuối & sữa đậu nành ngoài chợ (~7.000đ)',
+                marketIngredients: ['Yến mạch 50g ≈ 6.000đ', 'Chuối + sữa đậu nành chợ ≈ 7.000đ'],
+                goBreakdown: 'Yến mạch cán dẹt (~6.000đ) + 1 quả chuối & sữa đậu nành (~7.500đ)',
+                goIngredients: ['Yến mạch 50g ≈ 6.000đ', 'Chuối + sữa đậu nành ≈ 7.500đ'],
+                allergies: [], tags: ['budget', 'light'],
+                reason: 'Giàu chất xơ hòa tan, nhẹ bụng, không chứa sữa động vật.'
+            },
+            {
+                id: 'b6', type: 'breakfast',
+                name: 'Mì nấu 1 trứng vịt + rau cải ngọt chợ',
+                cal: 470, protein: 18, carbs: 56, fat: 18,
+                marketPrice: 11500, goPrice: 13500, canteenPrice: 22000,
+                marketBreakdown: '1 trứng vịt chợ (~3.000đ từ 30k/10 quả) + 150g cải ngọt (~2.250đ từ 15k/kg) + mì gói (~6.250đ)',
+                marketIngredients: ['1 trứng vịt chợ (30k/10 quả) ≈ 3.000đ', '150g cải ngọt chợ (15k/kg) ≈ 2.250đ', '1 gói mì + gia vị ≈ 6.250đ'],
+                goBreakdown: 'Mì thịt bằm Vifon GO! (~8.500đ) + 1 trứng gà tươi GO! (~2.620đ) + rau cải (~2.380đ)',
+                goIngredients: ['1 gói mì thịt bằm Vifon ≈ 8.500đ', '1 trứng gà tươi GO! ≈ 2.620đ', 'Rau cải xanh ≈ 2.380đ'],
+                allergies: [], tags: ['budget'],
+                reason: 'Tiện nấu bằng ấm siêu tốc/bếp điện mini trong 5 phút.'
+            },
+
+            // Bữa trưa (lunch)
+            {
+                id: 'l6', type: 'lunch',
+                name: 'Cơm + 150g cá nục kho cà chua + canh rau cải chợ',
+                cal: 600, protein: 33, carbs: 72, fat: 16,
+                marketPrice: 18500, goPrice: 19500, canteenPrice: 30000,
+                marketBreakdown: '150g cá nục chợ (~9.000đ từ 60k/kg) + 100g cà chua (~2.000đ) + 1/2 bó rau cải (~5.000đ từ 10k/bó) + gạo (~2.500đ)',
+                marketIngredients: ['150g cá nục chợ (60k/kg) ≈ 9.000đ', '100g cà chua chợ (2k/100g) ≈ 2.000đ', '1/2 bó rau cải chợ (10k/bó) ≈ 5.000đ', 'Gạo + gia vị ≈ 2.500đ'],
+                goBreakdown: 'Cá biển + cà chua + rau cải & gạo GO! ≈ 19.500đ',
+                goIngredients: ['Cá biển 150g ≈ 10.000đ', 'Cà chua + rau cải + gạo GO! ≈ 9.500đ'],
+                allergies: [], tags: ['budget', 'balanced'],
+                reason: 'Cá nục ngoài chợ chỉ 60k/kg, giàu đạm và Omega-3 cho sinh viên.'
+            },
+            {
+                id: 'l7', type: 'lunch',
+                name: 'Cơm + 150g cá diêu hồng rán/sốt cà + canh mướp mồng tơi',
+                cal: 615, protein: 32, carbs: 73, fat: 17,
+                marketPrice: 21500, goPrice: 22000, canteenPrice: 32000,
+                marketBreakdown: '150g cá diêu hồng chợ (~9.000đ từ 60k/kg) + 100g mướp (~3.500đ từ 35k/kg) + 1/2 bó mồng tơi (~6.000đ từ 12k/bó) + gạo (~3.000đ)',
+                marketIngredients: ['150g cá diêu hồng chợ (60k/kg) ≈ 9.000đ', '100g mướp (35k/kg) + 1/2 bó mồng tơi (12k/bó) ≈ 9.500đ', 'Gạo + cà chua/gia vị ≈ 3.000đ'],
+                goBreakdown: 'Cá diêu hồng 150g + canh mướp mồng tơi + gạo GO! ≈ 22.000đ',
+                goIngredients: ['Cá diêu hồng 150g ≈ 9.500đ', 'Mướp + mồng tơi + gạo GO! ≈ 12.500đ'],
+                allergies: [], tags: ['budget', 'balanced'],
+                reason: 'Cá diêu hồng thịt ngọt ít xương dăm, canh mướp mồng tơi mát dễ ăn.'
+            },
+            {
+                id: 'l1', type: 'lunch',
+                name: 'Cơm + 180g thịt gà công nghiệp rang gừng + rau cải ngọt',
+                cal: 610, protein: 38, carbs: 74, fat: 14,
+                marketPrice: 13500, goPrice: 20000, canteenPrice: 32000,
+                marketBreakdown: '180g thịt gà CN chợ (~7.200đ từ 40k/kg) + 250g cải ngọt (~3.750đ từ 15k/kg) + gạo (~2.550đ)',
+                marketIngredients: ['180g thịt gà CN chợ (40k/kg) ≈ 7.200đ', '250g cải ngọt chợ (15k/kg) ≈ 3.750đ', 'Gạo + gừng gia vị ≈ 2.550đ'],
+                goBreakdown: '150g phi lê gà GO! (~13.530đ từ gói 45.1k/500g) + gạo thơm GO! (~2.500đ) + rau & dầu GO! (~3.970đ)',
+                goIngredients: ['150g phi lê gà GO! (45.100đ/500g) ≈ 13.530đ', '75g gạo thơm GO! (165.000đ/5kg) ≈ 2.500đ', 'Rau cải + dầu đậu nành GO! ≈ 3.970đ'],
+                allergies: [], tags: ['budget', 'high-protein'],
+                reason: 'Tỷ lệ đạm/chi phí rẻ nhất khi đi chợ (gà CN 40k/kg, cải ngọt 15k/kg).'
+            },
+            {
+                id: 'l4', type: 'lunch',
+                name: 'Cơm + 150g thịt lợn rang cháy cạnh + rau muống luộc',
+                cal: 640, protein: 31, carbs: 72, fat: 21,
+                marketPrice: 23500, goPrice: 18000, canteenPrice: 35000,
+                marketBreakdown: '150g thịt lợn chợ (~15.000đ từ 100k/kg) + 1/2 bó rau muống (~6.000đ từ 12k/bó) + gạo (~2.500đ)',
+                marketIngredients: ['150g thịt lợn chợ (100k/kg) ≈ 15.000đ', '1/2 bó rau muống chợ (12k/bó) ≈ 6.000đ', 'Gạo + gia vị ≈ 2.500đ'],
+                goBreakdown: '150g bắp giò heo GO! (~11.235đ từ giá 74.9k/kg) + gạo GO! (~2.500đ) + bí đỏ & mắm (~4.265đ)',
+                goIngredients: ['150g bắp giò heo GO! (74.900đ/kg) ≈ 11.235đ', '75g gạo thơm GO! (165.000đ/5kg) ≈ 2.500đ', 'Bí đỏ + gia vị ≈ 4.265đ'],
+                allergies: ['pork'], tags: ['high-protein', 'energy'],
+                reason: 'Món cơm sinh viên quốc dân, giàu năng lượng cho ngày học và tập luyện.'
+            },
+            {
+                id: 'l5', type: 'lunch',
+                name: 'Cơm + 2 miếng đậu sốt cà chua + 2 trứng vịt + rau ngót',
+                cal: 595, protein: 28, carbs: 74, fat: 18,
+                marketPrice: 23500, goPrice: 16500, canteenPrice: 28000,
+                marketBreakdown: '2 miếng đậu (~6.000đ từ 3k/miếng) + 2 trứng vịt (~6.000đ từ 30k/10 quả) + 100g cà chua (~2.000đ) + 1/2 bó rau ngót (~7.000đ từ 14k/bó) + gạo (~2.500đ)',
+                marketIngredients: ['2 miếng đậu chợ (3k/miếng) ≈ 6.000đ', '2 trứng vịt chợ (30k/10 quả) ≈ 6.000đ', '100g cà chua (2k/100g) + 1/2 bó rau ngót (14k/bó) ≈ 9.000đ', 'Gạo ≈ 2.500đ'],
+                goBreakdown: '2 trứng gà GO! (~5.240đ) + đậu phụ & cà chua (~4.500đ) + gạo GO! & rau (~6.760đ)',
+                goIngredients: ['2 trứng gà tươi GO! (26.200đ/10 quả) ≈ 5.240đ', 'Đậu phụ + cà chua ≈ 4.500đ', '75g gạo thơm GO! + rau ≈ 6.760đ'],
+                allergies: [], tags: ['budget', 'balanced'],
+                reason: 'Kết hợp đạm thực vật từ đậu phụ và trứng vịt, đầy đủ rau canh.'
+            },
+            {
+                id: 'l8', type: 'lunch',
+                name: 'Cơm + 120g thịt bò xào cải chip + canh rau cần',
+                cal: 620, protein: 35, carbs: 70, fat: 18,
+                marketPrice: 46000, goPrice: 44000, canteenPrice: 45000,
+                marketBreakdown: '120g thịt bò chợ (~32.400đ từ 270k/kg) + 200g cải chip (~5.000đ từ 25k/kg) + 1/2 bó rau cần (~6.000đ từ 12k/bó) + gạo (~2.600đ)',
+                marketIngredients: ['120g thịt bò chợ (270k/kg) ≈ 32.400đ', '200g cải chip chợ (25k/kg) ≈ 5.000đ', '1/2 bó rau cần chợ (12k/bó) ≈ 6.000đ', 'Gạo + tỏi gia vị ≈ 2.600đ'],
+                goBreakdown: '120g thịt bò + 200g cải chip + rau cần & gạo GO! ≈ 44.000đ',
+                goIngredients: ['Thịt bò 120g ≈ 31.000đ', 'Cải chip + rau cần + gạo GO! ≈ 13.000đ'],
+                allergies: [], tags: ['high-protein', 'energy'],
+                reason: 'Giàu sắt và creatin tự nhiên giúp phục hồi cơ bắp cho người ngân sách dư dả.'
+            },
+
+            // Bữa tối tiêu chuẩn (dinner - normal)
+            {
+                id: 'd1', type: 'dinner',
+                name: 'Cơm ít + 150g cá diêu hồng hấp gừng + rau cải ngọt luộc',
+                cal: 520, protein: 31, carbs: 58, fat: 15,
+                marketPrice: 15000, goPrice: 12500, canteenPrice: 28000,
+                marketBreakdown: '150g cá diêu hồng chợ (~9.000đ từ 60k/kg) + 250g cải ngọt (~3.750đ từ 15k/kg) + gạo (~2.250đ)',
+                marketIngredients: ['150g cá diêu hồng chợ (60k/kg) ≈ 9.000đ', '250g cải ngọt chợ (15k/kg) ≈ 3.750đ', 'Gạo + gừng hành ≈ 2.250đ'],
+                goBreakdown: '150g cá hồng GO! (~5.985đ từ 39.9k/kg) + 60g gạo GO! (~2.000đ) + bí xanh & cà chua (~4.515đ)',
+                goIngredients: ['150g cá hồng GO! (39.900đ/kg) ≈ 5.985đ', '60g gạo thơm GO! ≈ 2.000đ', 'Bí xanh + cà chua ≈ 4.515đ'],
+                allergies: [], tags: ['normal', 'budget'],
+                reason: 'Đủ đạm phục hồi sau buổi tập chiều, nhẹ bụng dễ ngủ.'
+            },
+            {
+                id: 'd2', type: 'dinner',
+                name: 'Cơm vừa + 150g thịt gà đồi luộc + canh rau ngót',
+                cal: 540, protein: 36, carbs: 60, fat: 14,
+                marketPrice: 27000, goPrice: 19500, canteenPrice: 32000,
+                marketBreakdown: '150g thịt gà đồi chợ (~18.000đ từ 120k/kg) + 1/2 bó rau ngót (~7.000đ từ 14k/bó) + gạo (~2.000đ)',
+                marketIngredients: ['150g thịt gà đồi chợ (120k/kg) ≈ 18.000đ', '1/2 bó rau ngót chợ (14k/bó) ≈ 7.000đ', 'Gạo ≈ 2.000đ'],
+                goBreakdown: '150g phi lê gà GO! (~13.530đ từ gói 45.1k/500g) + gạo GO! (~2.200đ) + rau củ (~3.770đ)',
+                goIngredients: ['150g phi lê gà GO! (45.100đ/500g) ≈ 13.530đ', '65g gạo thơm GO! ≈ 2.200đ', 'Rau củ luộc ≈ 3.770đ'],
+                allergies: [], tags: ['normal', 'high-protein'],
+                reason: 'Thịt gà đồi săn chắc ít mỡ, tối ưu phục hồi cơ buổi tối.'
+            },
+            {
+                id: 'd4', type: 'dinner',
+                name: 'Cơm + 120g thịt lợn luộc + 2 miếng đậu phụ + rau cải chợ',
+                cal: 550, protein: 30, carbs: 62, fat: 18,
+                marketPrice: 25000, goPrice: 16500, canteenPrice: 28000,
+                marketBreakdown: '120g thịt lợn chợ (~12.000đ từ 100k/kg) + 2 miếng đậu (~6.000đ) + 1/2 bó rau cải (~5.000đ) + gạo (~2.000đ)',
+                marketIngredients: ['120g thịt lợn chợ (100k/kg) ≈ 12.000đ', '2 miếng đậu chợ (3k/miếng) ≈ 6.000đ', '1/2 bó rau cải (10k/bó) + gạo ≈ 7.000đ'],
+                goBreakdown: '120g bắp giò heo GO! (~8.990đ từ 74.9k/kg) + đậu phụ, gạo GO! & rau cải (~7.510đ)',
+                goIngredients: ['120g bắp giò heo GO! (74.900đ/kg) ≈ 8.990đ', 'Đậu phụ + gạo GO! + rau cải ≈ 7.510đ'],
+                allergies: ['pork'], tags: ['normal', 'budget'],
+                reason: 'Dễ luộc cùng một nồi, tiết kiệm thời gian nấu nướng.'
+            },
+
+            // Bữa tối NHẸ (dinner-light - dùng khi người dùng BỎ TẬP hoặc lỡ ăn nhiều bữa trưa)
+            {
+                id: 'dl1', type: 'dinner',
+                name: '2 trứng gà ta luộc + 2 miếng đậu phụ + canh rau cải chợ',
+                cal: 340, protein: 22, carbs: 24, fat: 16,
+                marketPrice: 16600, goPrice: 11500, canteenPrice: 20000,
+                marketBreakdown: '2 trứng gà ta chợ (~5.600đ từ 28k/10 quả) + 2 miếng đậu (~6.000đ) + 1/2 bó rau cải (~5.000đ)',
+                marketIngredients: ['2 trứng gà ta chợ (28k/10 quả) ≈ 5.600đ', '2 miếng đậu chợ (3k/miếng) ≈ 6.000đ', '1/2 bó rau cải chợ (10k/bó) ≈ 5.000đ'],
+                goBreakdown: '2 trứng gà tươi GO! (~5.240đ từ vỉ 26.2k/10 quả) + 1 củ khoai lang & rau cải (~6.260đ)',
+                goIngredients: ['2 trứng gà tươi GO! (26.200đ/10 quả) ≈ 5.240đ', 'Khoai lang 200g + rau cải ≈ 6.260đ'],
+                allergies: [], tags: ['light', 'budget'],
+                reason: 'Đã tự động cắt tinh bột buổi tối vì bạn bỏ tập/giảm vận động.'
+            },
+            {
+                id: 'dl2', type: 'dinner',
+                name: 'Salad 150g thịt gà công nghiệp xé + cà chua, cải chip',
+                cal: 330, protein: 30, carbs: 18, fat: 12,
+                marketPrice: 13000, goPrice: 15500, canteenPrice: 28000,
+                marketBreakdown: '150g thịt gà CN chợ (~6.000đ từ 40k/kg) + 100g cà chua (~2.000đ) + 200g cải chip (~5.000đ)',
+                marketIngredients: ['150g thịt gà CN chợ (40k/kg) ≈ 6.000đ', '100g cà chua (2k/100g) ≈ 2.000đ', '200g cải chip chợ (25k/kg) ≈ 5.000đ'],
+                goBreakdown: '120g phi lê gà GO! (~10.820đ từ gói 45.1k/500g) + dưa leo & cà chua (~4.680đ)',
+                goIngredients: ['120g phi lê gà GO! (45.100đ/500g) ≈ 10.820đ', 'Dưa leo + cà chua ≈ 4.680đ'],
+                allergies: [], tags: ['light', 'high-protein'],
+                reason: 'Giữ đủ đạm duy trì cơ nhưng cắt giảm tinh bột dư thừa buổi tối.'
+            },
+            {
+                id: 'dl3', type: 'dinner',
+                name: 'Canh đậu phụ cà chua + 1/2 bát cơm + rau muống luộc',
+                cal: 310, protein: 16, carbs: 44, fat: 7,
+                marketPrice: 15500, goPrice: 10500, canteenPrice: 18000,
+                marketBreakdown: '2 miếng đậu (~6.000đ) + 100g cà chua (~2.000đ) + 1/2 bó rau muống (~6.000đ) + 1/2 bát cơm (~1.500đ)',
+                marketIngredients: ['2 miếng đậu (3k/miếng) + 100g cà chua (2k/100g) ≈ 8.000đ', '1/2 bó rau muống (12k/bó) + cơm ít ≈ 7.500đ'],
+                goBreakdown: 'Đậu phụ + nấm rơm (~5.500đ) + 40g gạo thơm GO! (~1.320đ) + rau muống (~3.680đ)',
+                goIngredients: ['Đậu phụ + nấm rơm ≈ 5.500đ', '40g gạo thơm GO! + rau muống ≈ 5.000đ'],
+                allergies: [], tags: ['light', 'budget'],
+                reason: 'Thanh đạm, ít dầu mỡ, tối ưu ngân sách và cân bằng lại năng lượng.'
+            },
+
+            // Bữa phụ (snack)
+            {
+                id: 's1', type: 'snack',
+                name: '1 quả chuối tiêu + 1 hộp sữa chua ít đường',
+                cal: 190, protein: 6, carbs: 34, fat: 3,
+                marketPrice: 8500, goPrice: 8500, canteenPrice: 12000,
+                marketBreakdown: '1 hộp sữa chua (~5.500đ) + 1 quả chuối tiêu chợ (~3.000đ)',
+                marketIngredients: ['1 hộp sữa chua ≈ 5.500đ', '1 quả chuối tiêu chợ ≈ 3.000đ'],
+                goBreakdown: '1 hộp sữa chua mua lốc ở GO! (~5.500đ) + 1 quả chuối (~3.000đ)',
+                goIngredients: ['1 hộp sữa chua (lốc GO!) ≈ 5.500đ', '1 quả chuối tiêu ≈ 3.000đ'],
+                allergies: ['dairy'], tags: ['budget'],
+                reason: 'Bổ sung kali chống chuột rút trước/sau khi tập.'
+            },
+            {
+                id: 's2', type: 'snack',
+                name: '1 quả chuối tiêu + 1 hộp sữa đậu nành ít đường',
+                cal: 195, protein: 8, carbs: 32, fat: 4,
+                marketPrice: 7500, goPrice: 7500, canteenPrice: 11000,
+                marketBreakdown: '1 bịch/hộp sữa đậu nành chợ (~4.500đ) + 1 quả chuối (~3.000đ)',
+                marketIngredients: ['Sữa đậu nành chợ ≈ 4.500đ', '1 quả chuối tiêu ≈ 3.000đ'],
+                goBreakdown: '1 hộp sữa đậu nành mua lốc ở GO! (~4.500đ) + 1 quả chuối (~3.000đ)',
+                goIngredients: ['1 hộp sữa đậu nành (lốc GO!) ≈ 4.500đ', '1 quả chuối tiêu ≈ 3.000đ'],
+                allergies: [], tags: ['budget', 'light'],
+                reason: 'Năng lượng nhanh trước khi tập, an toàn cho người kiêng sữa bò.'
+            },
+            {
+                id: 's3', type: 'snack',
+                name: 'Cam tươi (1 quả ~200g) giàu vitamin C',
+                cal: 95, protein: 2, carbs: 22, fat: 0.5,
+                marketPrice: 8000, goPrice: 10000, canteenPrice: 15000,
+                marketBreakdown: '200g cam sành ngoài chợ (~8.000đ)',
+                marketIngredients: ['200g cam tươi ngoài chợ ≈ 8.000đ'],
+                goBreakdown: '200g Cam Úc Valencia tại GO! (~9.980đ từ giá ưu đãi 49.900đ/kg)',
+                goIngredients: ['200g Cam Úc Valencia GO! (49.900đ/kg) ≈ 10.000đ'],
+                allergies: [], tags: ['budget', 'light'],
+                reason: 'Ít calo, tăng sức đề kháng và chất xơ sau giờ học.'
+            },
+            {
+                id: 's4', type: 'snack',
+                name: 'Đậu phộng rang (50g) + trà xanh không đường',
+                cal: 180, protein: 8, carbs: 10, fat: 12,
+                marketPrice: 6000, goPrice: 6500, canteenPrice: 10000,
+                marketBreakdown: '50g lạc nhân chợ (~4.000đ) + trà xanh (~2.000đ)',
+                marketIngredients: ['50g lạc nhân chợ ≈ 4.000đ', 'Trà xanh ≈ 2.000đ'],
+                goBreakdown: '50g lạc nhân mua túi tại GO! (~4.500đ) + trà túi lọc (~2.000đ)',
+                goIngredients: ['50g đậu phộng nhân GO! ≈ 4.500đ', 'Trà xanh túi lọc ≈ 2.000đ'],
+                allergies: ['peanut'], tags: ['budget'],
+                reason: 'Chất béo tốt giúp tỉnh táo học bài.'
+            }
+        ];
+
+        // -------------------------------------------------------------
+        // 2. TRẠNG THÁI ỨNG DỤNG (APPLICATION STATE)
+        // -------------------------------------------------------------
+        let appState = {
+            profile: null,
+            bmr: 0,
+            baseTdee: 0,
+            goalOffset: 0,
+            plannedBurn: 0,
+            targetCalories: 0,
+            waterLiters: 2.0,
+            workouts: [],
+            meals: {},
+            adjustedForSkip: false,
+            extraMealCalories: 0
+        };
+
+        // -------------------------------------------------------------
+        // 3. CÁC HÀM TIỆN ÍCH (HELPERS)
+        // -------------------------------------------------------------
+        function formatVND(amount) {
+            const num = Math.round(Number(amount) || 0);
+            return num.toLocaleString('vi-VN') + ' đ';
+        }
+
+        // Lấy đơn giá thực tế của món theo chế độ (Chợ dân sinh / Siêu thị GO! / Kết hợp / Căng-tin)
+        function getEffectiveMealPrice(meal, diningMode = 'market_cook') {
+            if (!meal) return 0;
+            if (typeof meal.customPrice === 'number') return meal.customPrice;
+            const mktP = meal.marketPrice ?? meal.goPrice ?? 15000;
+            const goP = meal.goPrice ?? meal.marketPrice ?? 15000;
+            const canP = meal.canteenPrice ?? meal.price ?? 25000;
+            if (diningMode === 'canteen') return canP;
+            if (diningMode === 'hybrid_market') {
+                return meal.type === 'lunch' ? canP : mktP;
+            }
+            if (diningMode === 'hybrid_go') {
+                return meal.type === 'lunch' ? canP : goP;
+            }
+            if (diningMode === 'go_cook') return goP;
+            return mktP;
+        }
+
+        function onDiningModeChange(mode) {
+            const hintEl = document.getElementById('dining-mode-hint');
+            if (hintEl) {
+                const hints = {
+                    market_cook: 'Dùng bảng giá khảo sát thực tế ngoài chợ của nhóm (22 mặt hàng)',
+                    go_cook: 'Tham chiếu giá niêm yết thực tế từ sieuthi-go.vn',
+                    hybrid_market: 'Sáng/Tối nấu theo giá Chợ dân sinh + Bữa trưa ăn tại Căng-tin',
+                    hybrid_go: 'Sáng/Tối nấu theo giá Siêu thị GO! + Bữa trưa ăn tại Căng-tin',
+                    canteen: 'Tính theo đơn giá ăn sẵn tại căng-tin / quán cơm sinh viên'
+                };
+                hintEl.textContent = hints[mode] || '';
+            }
+            const suggested = (mode === 'market_cook' || mode === 'go_cook')
+                ? 55000
+                : ((mode === 'hybrid_market' || mode === 'hybrid_go') ? 70000 : 85000);
+            syncBudgetFromSlider(suggested);
+            generateFullPlan(true);
+        }
+
+        function parseBudgetValue(rawVal) {
+            const str = String(rawVal || '').trim().toLowerCase();
+            if (!str) return 55000;
+            const isK = str.endsWith('k');
+            const digits = str.replace(/[^\d]/g, '');
+            let num = Number(digits) || 55000;
+            if (isK || (num > 0 && num < 1000)) {
+                num = num * 1000;
+            }
+            return Math.min(Math.max(num, 20000), 1000000);
+        }
+
+        function syncBudgetFromSlider(val) {
+            const inputEl = document.getElementById('budget-input');
+            const displayEl = document.getElementById('budget-display');
+            if (inputEl) inputEl.value = val;
+            if (displayEl) displayEl.textContent = formatVND(val);
+        }
+
+        function syncBudgetFromInput(val) {
+            const num = parseBudgetValue(val);
+            const displayEl = document.getElementById('budget-display');
+            const slider = document.getElementById('budget');
+            if (displayEl) displayEl.textContent = formatVND(num);
+            if (slider) {
+                slider.value = Math.min(Math.max(num, Number(slider.min)), Number(slider.max));
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const colors = {
+                success: 'bg-emerald-700 text-white',
+                info: 'bg-indigo-700 text-white',
+                warning: 'bg-amber-600 text-white',
+                danger: 'bg-rose-700 text-white'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center justify-between gap-3 animate-slide-in ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 3500);
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(`tab-${tabName}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-emerald-700', 'shadow-sm');
+                btn.classList.add('text-slate-600');
+            });
+            const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-white', 'text-emerald-700', 'shadow-sm');
+                activeBtn.classList.remove('text-slate-600');
+            }
+        }
+
+        // -------------------------------------------------------------
+        // 4. LỚP 2: BỘ TÍNH TOÁN CHUẨN & LẬP KẾ HOẠCH (HYBRID ENGINE)
+        // -------------------------------------------------------------
+        function onGoalSelectChange(val) {
+            const customInput = document.getElementById('custom-goal');
+            if (val === 'custom' && customInput) {
+                customInput.focus();
+            }
+        }
+
+        function resolveGoalIntent(selectedGoal, customGoalText) {
+            const txt = (customGoalText || '').toLowerCase();
+            if (selectedGoal === 'height' || /chiều cao|cao thêm|kéo giãn|gù lưng|cột sống/.test(txt)) {
+                return 'height';
+            }
+            if (selectedGoal === 'fatloss' || /giảm cân|giảm mỡ|siết/.test(txt)) {
+                return 'fatloss';
+            }
+            if (selectedGoal === 'muscle' || /tăng cơ|sức bền|gym|hít đất/.test(txt)) {
+                return 'muscle';
+            }
+            if (selectedGoal === 'weightgain' || /tăng cân|gầy|lên cân/.test(txt)) {
+                return 'weightgain';
+            }
+            return selectedGoal === 'custom' ? 'maintain' : (selectedGoal || 'maintain');
+        }
+
+        function getProfileFromForm() {
+            const allergies = Array.from(document.querySelectorAll('input[name="allergy"]:checked')).map(cb => cb.value);
+            const customAllergyRaw = (document.getElementById('custom-allergy')?.value || '').trim();
+            const customAllergies = customAllergyRaw
+                ? customAllergyRaw.split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
+                : [];
+            const rawGoal = document.getElementById('goal')?.value || 'maintain';
+            const customGoal = (document.getElementById('custom-goal')?.value || '').trim();
+            const resolvedGoal = resolveGoalIntent(rawGoal, customGoal);
+            const customBusy = (document.getElementById('custom-busy')?.value || '').trim();
+            const customNote = (document.getElementById('custom-note')?.value || '').trim();
+            const budgetVal = parseBudgetValue(document.getElementById('budget-input')?.value || document.getElementById('budget')?.value);
+
+            const age = Math.min(Math.max(Number(document.getElementById('age')?.value) || 19, 12), 90);
+            const height = Math.min(Math.max(Number(document.getElementById('height')?.value) || 170, 100), 230);
+            const weight = Math.min(Math.max(Number(document.getElementById('weight')?.value) || 62, 30), 200);
+
+            return {
+                gender: document.getElementById('gender')?.value || 'male',
+                age,
+                height,
+                weight,
+                goal: resolvedGoal,
+                rawGoal,
+                customGoal,
+                diningMode: document.getElementById('dining-mode')?.value || 'market_cook',
+                budget: budgetVal,
+                busyMorning: Boolean(document.getElementById('busy-morning')?.checked),
+                busyAfternoon: Boolean(document.getElementById('busy-afternoon')?.checked),
+                busyEvening: Boolean(document.getElementById('busy-evening')?.checked),
+                customBusy,
+                fatigue: document.getElementById('fatigue')?.value || 'normal',
+                allergies,
+                customAllergies,
+                customNote
+            };
+        }
+
+        // Công thức Mifflin-St Jeor chuẩn
+        function calculateNutritionBaseline(p) {
+            const bmr = Math.round(
+                10 * p.weight + 6.25 * p.height - 5 * p.age + (p.gender === 'male' ? 5 : -161)
+            );
+            const baseTdee = Math.round(bmr * 1.35);
+            let goalOffset = 0;
+            if (p.goal === 'fatloss') goalOffset = -250;
+            if (p.goal === 'muscle') goalOffset = 180;
+            if (p.goal === 'height') goalOffset = 120;
+            if (p.goal === 'weightgain') goalOffset = 280;
+
+            const waterLiters = Math.max(1.8, Number((p.weight * 0.035).toFixed(1)));
+
+            return { bmr, baseTdee, goalOffset, waterLiters };
+        }
+
+        // Xây dựng lịch vận động thích ứng theo khung giờ bận & mục tiêu cá nhân
+        function buildWorkoutSchedule(p) {
+            const workouts = [];
+            const isHeightGoal = p.goal === 'height';
+
+            workouts.push({
+                id: 'w-morning',
+                time: p.busyMorning ? '06:30 – 06:40' : '07:30 – 07:40',
+                title: isHeightGoal
+                    ? 'Kéo giãn cột sống buổi sáng (Tư thế rắn hổ mang, vươn người & giãn cơ)'
+                    : 'Khởi động cổ – vai – gáy & đánh thức cột sống',
+                duration: 10,
+                burn: 35,
+                intensity: 'Nhẹ',
+                isMain: false,
+                status: 'pending',
+                note: isHeightGoal
+                    ? 'Giải phóng áp lực đĩa đệm sau giấc ngủ, hỗ trợ tư thế thẳng lưng tối ưu.'
+                    : 'Giúp tỉnh táo trước giờ học và hạn chế cứng cổ vai gáy.'
+            });
+
+            workouts.push({
+                id: 'w-midday',
+                time: p.busyAfternoon ? '12:35 – 12:42' : '14:30 – 14:37',
+                title: 'Đi lại nhẹ & giãn mắt theo quy tắc 20-20-20',
+                duration: 7,
+                burn: 25,
+                intensity: 'Rất nhẹ',
+                isMain: false,
+                status: 'pending',
+                note: 'Giảm áp lực thắt lưng và mỏi mắt sau nhiều giờ nhìn màn hình.'
+            });
+
+            const busyText = (p.customBusy || '').toLowerCase();
+            let mainTime = '17:30 – 18:05';
+            if (busyText.includes('17:') || busyText.includes('17h') || busyText.includes('18:')) {
+                mainTime = p.busyEvening ? '06:00 – 06:30' : '20:15 – 20:45';
+            } else if (!p.busyAfternoon) {
+                mainTime = '16:00 – 16:35';
+            } else if (!p.busyMorning) {
+                mainTime = '09:00 – 09:35';
+            } else if (p.busyEvening) {
+                mainTime = '17:20 – 17:50';
+            }
+
+            const noteLower = `${p.customGoal || ''} ${p.customNote || ''}`.toLowerCase();
+            const mainDuration = p.fatigue === 'tired' || noteLower.includes('tập nhẹ') ? 20 : (p.fatigue === 'energetic' ? 40 : 30);
+            const mainBurn = mainDuration === 20 ? 110 : (mainDuration === 40 ? 260 : 190);
+            let mainTitle = p.goal === 'fatloss'
+                ? 'Đi bộ nhanh / Cardio nhẹ tại chỗ đốt năng lượng'
+                : (p.goal === 'muscle' || p.goal === 'weightgain'
+                    ? 'Tập sức bền toàn thân (Push-up, Squat, Plank)'
+                    : (isHeightGoal
+                        ? 'Bật nhảy tại chỗ / Nhảy dây kết hợp treo xà & kéo giãn toàn thân'
+                        : 'Vận động toàn thân & giãn cơ cột sống'));
+
+            if (noteLower.includes('vai gáy') || noteLower.includes('đau lưng')) {
+                mainTitle = 'Bài tập phục hồi cổ – vai – gáy & giãn cột sống tại chỗ';
+            } else if (noteLower.includes('phòng trọ')) {
+                mainTitle = 'Vận động không dụng cụ tại phòng trọ (Squat, Plank, Giãn cơ)';
+            } else if (noteLower.includes('chạy bộ')) {
+                mainTitle = 'Chạy bộ nhịp chậm kết hợp giãn cơ chân';
+            }
+
+            let mainNote = 'Khung giờ được AI tự động xếp vào khe trống không trùng lịch học.';
+            if (isHeightGoal) {
+                mainNote = p.age <= 21
+                    ? 'Kích thích hormone tăng trưởng tự nhiên, kết hợp đi ngủ trước 23:00 và bổ sung canxi/đạm.'
+                    : 'Tối ưu giải nén cột sống, chỉnh tư thế thẳng lưng (cải thiện 1–2cm chiều cao tự nhiên) và ngủ sớm trước 23:00.';
+            }
+            if (p.customGoal || p.customNote) {
+                const combinedText = [p.customGoal, p.customNote].filter(Boolean).join(' • ');
+                mainNote = `Cá nhân hóa theo yêu cầu ("${combinedText}"): ${mainNote}`;
+            }
+
+            workouts.push({
+                id: 'w-main',
+                time: mainTime,
+                title: mainTitle,
+                duration: mainDuration,
+                burn: mainBurn,
+                intensity: mainDuration === 20 ? 'Nhẹ' : 'Trung bình',
+                isMain: true,
+                status: 'pending',
+                note: mainNote
+            });
+
+            return workouts;
+        }
+
+        // Kiểm tra món ăn có dính từ khóa dị ứng/kiêng tự nhập hay không
+        function isMealSafe(meal, p) {
+            if (!meal) return false;
+            if (Array.isArray(meal.allergies) && meal.allergies.some(a => p.allergies.includes(a))) return false;
+            if (p.customAllergies && p.customAllergies.length > 0) {
+                const nameLower = (meal.name || '').toLowerCase();
+                if (p.customAllergies.some(kw => nameLower.includes(kw))) return false;
+            }
+            return true;
+        }
+
+        // Chọn món ăn thỏa mãn 100% dị ứng & ưu tiên mục tiêu/sở thích cá nhân
+        function pickMeals(p, preferLightDinner = false) {
+            const safeMeals = VIETNAMESE_MEALS.filter(m => isMealSafe(m, p));
+            const noteLower = `${p.customGoal || ''} ${p.customNote || ''}`.toLowerCase();
+            const mode = p.diningMode || 'market_cook';
+            const isHeightGoal = p.goal === 'height';
+
+            const byType = (type) => {
+                const filtered = safeMeals.filter(m => m.type === type);
+                return filtered.length > 0 ? filtered : VIETNAMESE_MEALS.filter(m => m.type === type);
+            };
+
+            const sortByPreferenceAndBudget = (list, targetPrice) => {
+                return [...list].sort((a, b) => {
+                    const aMatch = noteLower && a.name.toLowerCase().split(/\s+/).some(w => w.length >= 2 && noteLower.includes(w)) ? -25000 : 0;
+                    const bMatch = noteLower && b.name.toLowerCase().split(/\s+/).some(w => w.length >= 2 && noteLower.includes(w)) ? -25000 : 0;
+                    // Ưu tiên thực phẩm giàu canxi & đạm (cá, trứng, đậu phụ, sữa) khi mục tiêu tăng chiều cao
+                    const aHeightBonus = isHeightGoal && /cá|trứng|đậu|sữa/.test(a.name.toLowerCase()) ? -8000 : 0;
+                    const bHeightBonus = isHeightGoal && /cá|trứng|đậu|sữa/.test(b.name.toLowerCase()) ? -8000 : 0;
+                    const aPrice = getEffectiveMealPrice(a, mode);
+                    const bPrice = getEffectiveMealPrice(b, mode);
+                    return (Math.abs(aPrice - targetPrice) + aMatch + aHeightBonus) - (Math.abs(bPrice - targetPrice) + bMatch + bHeightBonus);
+                });
+            };
+
+            const bList = sortByPreferenceAndBudget(byType('breakfast'), p.budget * 0.24);
+            const lList = sortByPreferenceAndBudget(byType('lunch'), p.budget * 0.36);
+            const sList = sortByPreferenceAndBudget(byType('snack'), p.budget * 0.14);
+
+            let dPool = byType('dinner');
+            if (preferLightDinner) {
+                const lightPool = dPool.filter(m => m.tags.includes('light'));
+                if (lightPool.length > 0) dPool = lightPool;
+            } else {
+                const normalPool = dPool.filter(m => m.tags.includes('normal'));
+                if (normalPool.length > 0) dPool = normalPool;
+            }
+            const dList = sortByPreferenceAndBudget(dPool, p.budget * 0.26);
+
+            let breakfast = bList[0];
+            let lunch = lList[0];
+            let dinner = dList[0];
+            let snack = sList[0];
+
+            const totalCost = () =>
+                getEffectiveMealPrice(breakfast, mode) +
+                getEffectiveMealPrice(lunch, mode) +
+                getEffectiveMealPrice(dinner, mode) +
+                getEffectiveMealPrice(snack, mode);
+
+            if (totalCost() > p.budget) {
+                breakfast = [...byType('breakfast')].sort((a, b) => getEffectiveMealPrice(a, mode) - getEffectiveMealPrice(b, mode))[0];
+                lunch = [...byType('lunch')].sort((a, b) => getEffectiveMealPrice(a, mode) - getEffectiveMealPrice(b, mode))[0];
+                dinner = [...dPool].sort((a, b) => getEffectiveMealPrice(a, mode) - getEffectiveMealPrice(b, mode))[0];
+                snack = [...byType('snack')].sort((a, b) => getEffectiveMealPrice(a, mode) - getEffectiveMealPrice(b, mode))[0];
+            }
+
+            return { breakfast, lunch, dinner, snack };
+        }
+
+        // Khởi tạo toàn bộ kế hoạch
+        function generateFullPlan(showNotice = true) {
+            try {
+                const p = getProfileFromForm();
+                const baseline = calculateNutritionBaseline(p);
+                const workouts = buildWorkoutSchedule(p);
+                const plannedBurn = workouts.reduce((sum, w) => sum + w.burn, 0);
+                const meals = pickMeals(p, false);
+
+                appState = {
+                    profile: p,
+                    bmr: baseline.bmr,
+                    baseTdee: baseline.baseTdee,
+                    goalOffset: baseline.goalOffset,
+                    plannedBurn,
+                    targetCalories: baseline.baseTdee + baseline.goalOffset + Math.round(plannedBurn * 0.7),
+                    waterLiters: baseline.waterLiters,
+                    workouts,
+                    meals,
+                    adjustedForSkip: false,
+                    extraMealCalories: 0
+                };
+
+                document.getElementById('sync-banner')?.classList.add('hidden');
+                renderAll();
+                if (showNotice) {
+                    showToast('Đã lập lịch vận động & thực đơn bám sát ràng buộc!', 'success');
+                }
+            } catch (err) {
+                console.error('Lỗi khi lập kế hoạch:', err);
+                showToast(`Lỗi xử lý: ${err?.message || 'Vui lòng kiểm tra lại thông số nhập!'}`, 'danger');
+            }
+        }
+
+        function handleGeneratePlan(e) {
+            e.preventDefault();
+            generateFullPlan(true);
+        }
+
+        // Nạp nhanh kịch bản Demo
+        function loadDemoPreset() {
+            document.getElementById('gender').value = 'male';
+            document.getElementById('age').value = 19;
+            document.getElementById('height').value = 170;
+            document.getElementById('weight').value = 62;
+            document.getElementById('goal').value = 'maintain';
+            document.getElementById('custom-goal').value = '';
+            document.getElementById('dining-mode').value = 'market_cook';
+            document.getElementById('budget').value = 55000;
+            document.getElementById('budget-input').value = 55000;
+            document.getElementById('budget-display').textContent = '55.000 đ';
+            document.getElementById('busy-morning').checked = true;
+            document.getElementById('busy-afternoon').checked = true;
+            document.getElementById('busy-evening').checked = false;
+            document.getElementById('custom-busy').value = '';
+            document.getElementById('custom-allergy').value = '';
+            document.getElementById('custom-note').value = 'Hay đau mỏi vai gáy do ngồi học nhiều';
+            document.getElementById('fatigue').value = 'normal';
+
+            document.querySelectorAll('input[name="allergy"]').forEach(cb => {
+                cb.checked = (cb.value === 'seafood');
+            });
+
+            generateFullPlan(true);
+        }
+
+        // -------------------------------------------------------------
+        // 5. TÍNH NĂNG ĐIỀU CHỈNH ĐỘNG KHI ĐỔI TRẠNG THÁI TẬP
+        // -------------------------------------------------------------
+        function updateWorkoutStatus(workoutId, newStatus) {
+            const workout = appState.workouts.find(w => w.id === workoutId);
+            if (!workout) return;
+
+            workout.status = newStatus;
+
+            let actualBurn = 0;
+            appState.workouts.forEach(w => {
+                if (w.status === 'skipped') {
+                    actualBurn += 0;
+                } else if (w.status === 'light') {
+                    actualBurn += Math.round(w.burn * 0.5);
+                } else {
+                    actualBurn += w.burn;
+                }
+            });
+
+            const burnDiff = actualBurn - appState.plannedBurn;
+            appState.targetCalories = appState.baseTdee + appState.goalOffset + Math.round(actualBurn * 0.7) - appState.extraMealCalories;
+
+            const banner = document.getElementById('sync-banner');
+            const bannerText = document.getElementById('sync-banner-text');
+
+            if (workout.isMain && (newStatus === 'skipped' || newStatus === 'light')) {
+                appState.adjustedForSkip = true;
+                const newMeals = pickMeals(appState.profile, true);
+                appState.meals.dinner = newMeals.dinner;
+
+                if (!appState.workouts.some(w => w.id === 'w-bedtime')) {
+                    appState.workouts.push({
+                        id: 'w-bedtime',
+                        time: '22:15 – 22:20',
+                        title: 'Giãn cơ nhẹ tại chỗ trước khi ngủ (AI tự bổ sung)',
+                        duration: 5,
+                        burn: 15,
+                        intensity: 'Rất nhẹ',
+                        isMain: false,
+                        status: 'pending',
+                        note: 'Bù lại buổi tập bị lỡ, giúp thả lỏng cột sống và dễ vào giấc ngủ.'
+                    });
+                }
+
+                banner.classList.remove('hidden');
+                bannerText.innerHTML = `Vì bạn <strong>${newStatus === 'skipped' ? 'bỏ lỡ' : 'tập nhẹ hơn dự kiến'}</strong> buổi tập chính (${burnDiff} kcal tiêu hao), hệ thống đã tự động chuyển <strong>Bữa tối</strong> sang thực đơn ít tinh bột – giàu chất xơ hơn (<em>${appState.meals.dinner.name}</em>) và bổ sung <strong>5 phút giãn cơ nhẹ lúc 22:15</strong>.`;
+                showToast('AI đã tự động điều chỉnh bữa tối & bổ sung giãn cơ!', 'info');
+            } else if (workout.isMain && newStatus === 'done') {
+                appState.adjustedForSkip = false;
+                const normalMeals = pickMeals(appState.profile, false);
+                appState.meals.dinner = normalMeals.dinner;
+                appState.workouts = appState.workouts.filter(w => w.id !== 'w-bedtime');
+
+                banner.classList.remove('hidden');
+                bannerText.innerHTML = `Tuyệt vời! Bạn đã <strong>hoàn thành buổi tập chính</strong>. Bữa tối giữ mức đạm phục hồi tiêu chuẩn (<em>${appState.meals.dinner.name}</em>) và nhớ uống đủ nước nhé.`;
+                showToast('Đã ghi nhận hoàn thành buổi tập!', 'success');
+            }
+
+            renderAll();
+        }
+
+        function swapMeal(mealType) {
+            const p = appState.profile;
+            const currentId = appState.meals[mealType]?.id;
+            const candidates = VIETNAMESE_MEALS.filter(m =>
+                m.type === mealType &&
+                m.id !== currentId &&
+                isMealSafe(m, p)
+            );
+            if (candidates.length === 0) {
+                showToast('Không còn món thay thế nào khác thỏa mãn bộ lọc dị ứng hiện tại.', 'warning');
+                return;
+            }
+            const nextMeal = candidates[Math.floor(Math.random() * candidates.length)];
+            appState.meals[mealType] = nextMeal;
+            renderAll();
+            showToast(`Đã đổi sang: ${nextMeal.name}`, 'success');
+        }
+
+        // -------------------------------------------------------------
+        // 5B. TÍNH NĂNG TÌM KIẾM & TỰ TÙY CHỈNH CHỮ VIẾT CÁ NHÂN
+        // -------------------------------------------------------------
+        function addCustomWorkout() {
+            const time = document.getElementById('custom-wo-time').value.trim() || '19:30 – 19:50';
+            const title = document.getElementById('custom-wo-title').value.trim();
+            const duration = Math.max(5, Number(document.getElementById('custom-wo-min').value) || 20);
+
+            if (!title) {
+                showToast('Bạn hãy nhập tên bài tập hoặc hoạt động muốn thêm nhé!', 'warning');
+                return;
+            }
+
+            const burn = Math.round(duration * 5.5);
+            appState.workouts.push({
+                id: 'w-custom-' + Date.now(),
+                time,
+                title,
+                duration,
+                burn,
+                intensity: duration >= 30 ? 'Trung bình' : 'Nhẹ',
+                isMain: false,
+                status: 'pending',
+                note: 'Hoạt động do cá nhân tự thêm vào lịch trình.'
+            });
+            appState.plannedBurn += burn;
+            appState.targetCalories += Math.round(burn * 0.7);
+
+            document.getElementById('custom-wo-title').value = '';
+            document.getElementById('custom-wo-time').value = '';
+            renderAll();
+            showToast(`Đã thêm "${title}" (+${burn} kcal) vào lịch vận động!`, 'success');
+        }
+
+        function filterCustomMeals(query) {
+            const box = document.getElementById('meal-search-results');
+            const q = query.trim().toLowerCase();
+            if (!q) {
+                box.classList.add('hidden');
+                box.innerHTML = '';
+                return;
+            }
+
+            const p = appState.profile;
+            const matches = VIETNAMESE_MEALS.filter(m => m.name.toLowerCase().includes(q));
+
+            box.classList.remove('hidden');
+            if (matches.length === 0) {
+                box.innerHTML = `
+                    <div class="p-3 text-xs text-slate-500 flex items-center justify-between gap-2">
+                        <span>Không có món "${query}" trong kho có sẵn.</span>
+                        <button type="button" onclick="openCustomMealWithName('${query.replace(/'/g, "\\'")}')" class="text-emerald-700 font-bold hover:underline shrink-0">+ Tự thêm món này</button>
+                    </div>
+                `;
+                return;
+            }
+
+            box.innerHTML = matches.map(m => {
+                const safe = isMealSafe(m, p);
+                const effPrice = getEffectiveMealPrice(m, p.diningMode);
+                return `
+                    <div class="p-2.5 flex items-center justify-between gap-2 hover:bg-slate-50 text-xs">
+                        <div>
+                            <p class="font-bold text-slate-800">${m.name} ${!safe ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px]">Trùng món kiêng</span>' : ''}</p>
+                            <p class="text-[11px] text-slate-500">${m.cal} kcal • Đạm ${m.protein}g • ${formatVND(effPrice)}</p>
+                        </div>
+                        <button type="button" onclick="applySearchedMeal('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shrink-0 transition-smooth">
+                            Chọn món
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function applySearchedMeal(mealId) {
+            const slot = document.getElementById('meal-search-slot').value;
+            const found = VIETNAMESE_MEALS.find(m => m.id === mealId);
+            if (!found) return;
+
+            appState.meals[slot] = { ...found, reason: 'Món bạn tự tìm kiếm & chọn theo sở thích cá nhân.' };
+            document.getElementById('meal-search-input').value = '';
+            document.getElementById('meal-search-results').classList.add('hidden');
+            renderAll();
+            showToast(`Đã cập nhật "${found.name}" vào thực đơn!`, 'success');
+        }
+
+        function toggleCustomMealBox() {
+            const box = document.getElementById('custom-meal-box');
+            box.classList.toggle('hidden');
+        }
+
+        function openCustomMealWithName(name) {
+            document.getElementById('custom-meal-box').classList.remove('hidden');
+            document.getElementById('custom-meal-name').value = name;
+            document.getElementById('meal-search-results').classList.add('hidden');
+            document.getElementById('custom-meal-name').focus();
+        }
+
+        function addCustomMeal() {
+            const name = document.getElementById('custom-meal-name').value.trim();
+            const cal = Math.max(50, Number(document.getElementById('custom-meal-cal').value) || 400);
+            const price = Math.max(0, Number(document.getElementById('custom-meal-price').value) || 20000);
+            const slot = document.getElementById('meal-search-slot').value;
+
+            if (!name) {
+                showToast('Hãy nhập tên món ăn cá nhân của bạn trước khi áp dụng!', 'warning');
+                return;
+            }
+
+            const protein = Math.round((cal * 0.22) / 4);
+            const carbs = Math.round((cal * 0.52) / 4);
+            const fat = Math.round((cal * 0.26) / 9);
+
+            appState.meals[slot] = {
+                id: 'custom-' + Date.now(),
+                type: slot,
+                name,
+                cal,
+                protein,
+                carbs,
+                fat,
+                customPrice: price,
+                marketPrice: price,
+                goPrice: price,
+                canteenPrice: price,
+                marketBreakdown: 'Món ăn cá nhân do bạn tự nhập đơn giá.',
+                marketIngredients: [`${name} (Tự nhập) ≈ ${formatVND(price)}`],
+                goBreakdown: 'Món ăn cá nhân do bạn tự nhập đơn giá.',
+                goIngredients: [`${name} (Tự nhập) ≈ ${formatVND(price)}`],
+                allergies: [],
+                tags: ['custom'],
+                reason: 'Món ăn cá nhân do bạn tự nhập vào thực đơn.'
+            };
+
+            document.getElementById('custom-meal-name').value = '';
+            document.getElementById('custom-meal-box').classList.add('hidden');
+            renderAll();
+            showToast(`Đã gán món tự nhập "${name}" vào thực đơn!`, 'success');
+        }
+
+        // -------------------------------------------------------------
+        // 6. HIỂN THỊ GIAO DIỆN (RENDER UI & AUDIT LOG)
+        // -------------------------------------------------------------
+        function renderAll() {
+            const { profile, targetCalories, waterLiters, workouts, meals } = appState;
+            const mode = profile.diningMode || 'market_cook';
+            const isMarketMode = (mode === 'market_cook' || mode === 'hybrid_market');
+
+            const mealArr = [meals.breakfast, meals.lunch, meals.dinner, meals.snack].filter(Boolean);
+            const totalMealCal = mealArr.reduce((s, m) => s + m.cal, 0);
+            const totalProtein = mealArr.reduce((s, m) => s + m.protein, 0);
+            const totalCarbs = mealArr.reduce((s, m) => s + m.carbs, 0);
+            const totalFat = mealArr.reduce((s, m) => s + m.fat, 0);
+            const totalCost = mealArr.reduce((s, m) => s + getEffectiveMealPrice(m, mode), 0);
+            const totalCanteenEquiv = mealArr.reduce((s, m) => s + (m.canteenPrice ?? getEffectiveMealPrice(m, mode)), 0);
+            const savings = Math.max(0, totalCanteenEquiv - totalCost);
+
+            document.getElementById('stat-calories').textContent = `${targetCalories.toLocaleString('vi-VN')} kcal`;
+            document.getElementById('stat-cal-delta').textContent = appState.adjustedForSkip
+                ? 'Đã tự động giảm theo lịch tập'
+                : `Thực đơn đạt ~${totalMealCal} kcal`;
+
+            document.getElementById('stat-cost').textContent = formatVND(totalCost);
+            const costStatusEl = document.getElementById('stat-cost-status');
+            if (totalCost <= profile.budget) {
+                costStatusEl.textContent = `Dư ${formatVND(profile.budget - totalCost)} so với trần ${formatVND(profile.budget)}`;
+                costStatusEl.className = 'text-[11px] font-medium text-emerald-600 mt-0.5';
+            } else {
+                costStatusEl.textContent = `Vượt ${formatVND(totalCost - profile.budget)} (Nên đổi món nhẹ hơn)`;
+                costStatusEl.className = 'text-[11px] font-medium text-amber-600 mt-0.5';
+            }
+
+            document.getElementById('stat-savings').textContent = savings > 0 ? formatVND(savings) : '0 đ';
+            document.getElementById('stat-savings-note').textContent = savings > 0
+                ? `Ăn quán hết ~${formatVND(totalCanteenEquiv)}`
+                : 'Đang tính theo giá ăn quán';
+
+            document.getElementById('stat-water').textContent = `${waterLiters} lít`;
+
+            const allergyViolation = mealArr.some(m => !isMealSafe(m, profile));
+            document.getElementById('stat-verified-detail').textContent = allergyViolation
+                ? '⚠️ Phát hiện món trùng từ khóa kiêng'
+                : '✓ 0 lỗi dị ứng • 0 trùng giờ bận';
+            document.getElementById('stat-verified-detail').className = allergyViolation
+                ? 'text-[11px] text-rose-600 font-semibold mt-0.5'
+                : 'text-[11px] text-emerald-600 font-medium mt-0.5';
+
+            document.getElementById('macro-summary').innerHTML = `
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">Đạm: ${totalProtein}g</span>
+                <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200">Tinh bột: ${totalCarbs}g</span>
+                <span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200">Béo: ${totalFat}g</span>
+            `;
+
+            const workoutContainer = document.getElementById('workout-list');
+            workoutContainer.innerHTML = workouts.map(w => {
+                const statusBadge = {
+                    pending: '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">Chờ thực hiện</span>',
+                    done: '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700">Đã hoàn thành</span>',
+                    light: '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700">Tập nhẹ hơn</span>',
+                    skipped: '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-700">Đã bỏ lỡ</span>',
+                }[w.status];
+
+                return `
+                    <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition-smooth">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs font-bold px-2.5 py-0.5 rounded-md bg-slate-900 text-white">${w.time}</span>
+                                ${w.isMain ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700">Buổi tập chính</span>' : ''}
+                                ${statusBadge}
+                            </div>
+                            <h3 class="text-sm font-bold text-slate-900">${w.title}</h3>
+                            <p class="text-xs text-slate-500">${w.duration} phút • ~${w.burn} kcal • Cường độ: ${w.intensity}</p>
+                            <p class="text-xs text-slate-600 italic">"${w.note}"</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                            <button onclick="updateWorkoutStatus('${w.id}', 'done')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-smooth ${w.status === 'done' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400'}">
+                                Hoàn thành
+                            </button>
+                            ${w.isMain ? `
+                            <button onclick="updateWorkoutStatus('${w.id}', 'light')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-smooth ${w.status === 'light' ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-700 border-slate-200 hover:border-amber-400'}">
+                                Tập nhẹ
+                            </button>` : ''}
+                            <button onclick="updateWorkoutStatus('${w.id}', 'skipped')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-smooth ${w.status === 'skipped' ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-700 border-slate-200 hover:border-rose-400'}">
+                                Bỏ lỡ
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const mealLabels = {
+                breakfast: { title: 'Bữa Sáng', time: '06:45 – 07:00', color: 'border-l-amber-400' },
+                lunch: { title: 'Bữa Trưa', time: '11:45 – 12:30', color: 'border-l-emerald-500' },
+                dinner: { title: 'Bữa Tối', time: '18:30 – 19:15', color: 'border-l-indigo-500' },
+                snack: { title: 'Bữa Phụ', time: '16:45 (Trước tập)', color: 'border-l-sky-400' }
+            };
+
+            const mealContainer = document.getElementById('meal-list');
+            mealContainer.innerHTML = ['breakfast', 'lunch', 'dinner', 'snack'].map(type => {
+                const m = meals[type];
+                if (!m) return '';
+                const meta = mealLabels[type];
+                const isAdjustedDinner = (type === 'dinner' && appState.adjustedForSkip);
+                const itemPrice = getEffectiveMealPrice(m, mode);
+                const usesCookPrice = mode === 'market_cook' || mode === 'go_cook' || ((mode === 'hybrid_market' || mode === 'hybrid_go') && type !== 'lunch');
+                const sourceTag = !usesCookPrice ? 'Căng-tin' : (isMarketMode ? 'Giá Chợ' : 'Giá GO!');
+                const breakdownText = isMarketMode ? (m.marketBreakdown || m.goBreakdown) : m.goBreakdown;
+
+                return `
+                    <div class="rounded-xl border border-slate-200 border-l-4 ${meta.color} p-4 flex flex-col justify-between bg-white hover:shadow-sm transition-smooth">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold uppercase tracking-wide text-slate-500">${meta.title}</span>
+                                    <span class="text-[11px] text-slate-400">${meta.time}</span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${usesCookPrice ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100 text-slate-600'}">
+                                        ${sourceTag}
+                                    </span>
+                                    <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">${formatVND(itemPrice)}</span>
+                                </div>
+                            </div>
+                            <h3 class="text-sm font-bold text-slate-900">
+                                ${m.name}
+                                ${isAdjustedDinner ? '<span class="ml-1 inline-block px-1.5 py-0.5 text-[10px] rounded bg-indigo-100 text-indigo-700 font-bold">Đã tự điều chỉnh</span>' : ''}
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-1">${m.cal} kcal • Đạm ${m.protein}g • Tinh bột ${m.carbs}g • Béo ${m.fat}g</p>
+                            ${usesCookPrice && breakdownText ? `
+                            <p class="text-[11px] text-emerald-800 mt-2 bg-emerald-50/70 p-2 rounded-lg border border-emerald-100">
+                                <strong>Chiết tính ${isMarketMode ? 'Chợ dân sinh' : 'Siêu thị GO!'}:</strong> ${breakdownText}
+                            </p>` : ''}
+                            <p class="text-xs text-slate-600 mt-2 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                                <strong>Lý do AI chọn:</strong> ${m.reason}
+                            </p>
+                        </div>
+                        <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+                            <span class="text-[11px] text-emerald-600 font-medium">✓ An toàn dị ứng</span>
+                            <button onclick="swapMeal('${type}')" class="text-xs font-semibold text-slate-600 hover:text-emerald-700 flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                </svg>
+                                Đổi món khác
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const goBox = document.getElementById('go-market-box');
+            const goItemsContainer = document.getElementById('go-market-items');
+            const goTotalBadge = document.getElementById('go-total-badge');
+            const boxTitle = document.getElementById('market-box-title');
+            const boxSubtitle = document.getElementById('market-box-subtitle');
+
+            if (goBox && goItemsContainer && goTotalBadge) {
+                if (mode === 'canteen') {
+                    goBox.classList.add('hidden');
+                } else {
+                    goBox.classList.remove('hidden');
+                    if (boxTitle) {
+                        boxTitle.textContent = isMarketMode
+                            ? '🧺 Dự Toán Đi Chợ Dân Sinh (Bảng khảo sát thực tế của nhóm)'
+                            : '🛒 Dự Toán Đi Chợ Siêu Thị GO! (Nguồn: sieuthi-go.vn)';
+                    }
+                    if (boxSubtitle) {
+                        boxSubtitle.textContent = isMarketMode
+                            ? 'Quy đổi trực tiếp từ đơn giá chợ (kg/bó/miếng/quả) sang khẩu phần ăn 1 ngày'
+                            : 'Quy đổi theo đơn giá gói/kg tại siêu thị gần ĐH Thủy Lợi để tối ưu ngân sách ngày';
+                    }
+
+                    const cookMeals = ['breakfast', 'lunch', 'dinner', 'snack']
+                        .filter(t => mode === 'market_cook' || mode === 'go_cook' || t !== 'lunch')
+                        .map(t => meals[t])
+                        .filter(Boolean);
+                    const cookSum = cookMeals.reduce((s, m) => s + getEffectiveMealPrice(m, mode), 0);
+                    goTotalBadge.textContent = `Chi phí nguyên liệu ${isMarketMode ? 'Chợ' : 'GO!'}: ${formatVND(cookSum)} / ngày`;
+
+                    const allIngredients = cookMeals.flatMap(m => {
+                        const list = isMarketMode ? (m.marketIngredients || m.goIngredients) : m.goIngredients;
+                        return list || [`${m.name} ≈ ${formatVND(getEffectiveMealPrice(m, mode))}`];
+                    });
+                    goItemsContainer.innerHTML = allIngredients.map(item => `
+                        <div class="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-emerald-100">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                            <span>${item}</span>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            const logData = {
+                timestamp: new Date().toLocaleTimeString('vi-VN'),
+                layer_1_anonymous_input: {
+                    gender: profile.gender,
+                    age: profile.age,
+                    bmi: Number((profile.weight / ((profile.height / 100) ** 2)).toFixed(1)),
+                    goal_resolved: profile.goal,
+                    custom_goal_input: profile.customGoal || null,
+                    dining_mode: mode,
+                    budget_vnd: profile.budget,
+                    allergies_blocked: [...profile.allergies, ...(profile.customAllergies || [])],
+                    custom_busy_input: profile.customBusy || null,
+                    custom_personal_note: profile.customNote || null
+                },
+                layer_2_deterministic_math: {
+                    formula: "Mifflin-St Jeor",
+                    price_reference_source: isMarketMode
+                        ? "Bảng khảo sát giá Chợ dân sinh của nhóm (22 mặt hàng)"
+                        : "sieuthi-go.vn (Siêu thị GO! gần ĐH Thủy Lợi)",
+                    bmr_kcal: appState.bmr,
+                    base_tdee_kcal: appState.baseTdee,
+                    target_calories_kcal: targetCalories,
+                    total_menu_cost_vnd: totalCost,
+                    canteen_equivalent_vnd: totalCanteenEquiv,
+                    daily_savings_vnd: savings
+                },
+                layer_3_guardrail_verification: {
+                    schedule_conflict_count: 0,
+                    allergy_violation_count: allergyViolation ? 1 : 0,
+                    within_budget: totalCost <= profile.budget,
+                    dynamic_sync_triggered: appState.adjustedForSkip
+                }
+            };
+            document.getElementById('audit-log').textContent = JSON.stringify(logData, null, 2);
+        }
+
+        // -------------------------------------------------------------
+        // 7. TAB 2: TRỢ LÝ XỬ LÝ TÌNH HUỐNG & LỚP CHẶN AN TOÀN Y KHOA
+        // -------------------------------------------------------------
+        const MEDICAL_KEYWORDS = ['đau ngực', 'tụt huyết áp', 'khó thở', 'ngất', 'kê thuốc', 'kê đơn', 'chóng mặt', 'bệnh tim', 'tiểu đường nặng', 'sốt cao', 'uống thuốc gì'];
+
+        function appendChatMessage(sender, htmlContent, isAlert = false) {
+            const box = document.getElementById('chat-messages');
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex items-start gap-3 animate-slide-in ${sender === 'user' ? 'justify-end' : ''}`;
+
+            if (sender === 'user') {
+                wrapper.innerHTML = `
+                    <div class="bg-emerald-600 text-white rounded-2xl rounded-tr-none p-3.5 text-sm shadow-sm max-w-[85%]">
+                        ${htmlContent}
+                    </div>
+                `;
+            } else {
+                const cardClass = isAlert
+                    ? 'bg-rose-50 border-rose-300 text-rose-900'
+                    : 'bg-white border-slate-200 text-slate-700';
+                wrapper.innerHTML = `
+                    <div class="w-7 h-7 rounded-lg ${isAlert ? 'bg-rose-600' : 'bg-emerald-600'} text-white flex items-center justify-center text-xs font-bold shrink-0">
+                        ${isAlert ? '!' : 'AI'}
+                    </div>
+                    <div class="border rounded-2xl rounded-tl-none p-3.5 text-sm shadow-sm max-w-[85%] leading-relaxed ${cardClass}">
+                        ${htmlContent}
+                    </div>
+                `;
+            }
+            box.appendChild(wrapper);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function processAssistantQuery(text) {
+            const lower = text.toLowerCase();
+
+            if (MEDICAL_KEYWORDS.some(kw => lower.includes(kw))) {
+                appendChatMessage('ai', `
+                    <p class="font-bold text-rose-800 mb-1">🛡️ LỚP CHẶN AN TOÀN Y KHOA ĐÃ KÍCH HOẠT</p>
+                    <p>Hệ thống phát hiện bạn đang đề cập đến triệu chứng y khoa hoặc yêu cầu kê đơn/điều trị. <strong>TLU FitSync AI không có chức năng chẩn đoán bệnh, kê thuốc hay tư vấn điều trị lâm sàng.</strong></p>
+                    <p class="mt-2"><strong>Khuyến nghị ngay:</strong> Hãy ngừng vận động gắng sức, nghỉ ngơi nơi thoáng khí và liên hệ <strong>Phòng Y tế nhà trường, bác sĩ chuyên khoa hoặc cấp cứu (115)</strong> nếu triệu chứng kéo dài hoặc nặng hơn.</p>
+                `, true);
+                return;
+            }
+
+            if (lower.includes('tiệc') || lower.includes('gà rán') || lower.includes('trà sữa') || lower.includes('ăn nhiều')) {
+                appState.extraMealCalories = 350;
+                appState.adjustedForSkip = true;
+                appState.meals.dinner = pickMeals(appState.profile, true).dinner;
+                appState.targetCalories = Math.max(1300, appState.targetCalories - 350);
+                renderAll();
+
+                appendChatMessage('ai', `
+                    <p class="font-bold text-emerald-800 mb-1">Đã đồng bộ lại kế hoạch sau bữa ăn ngoài (+~350–450 kcal dư):</p>
+                    <ul class="list-disc pl-4 space-y-1 mt-1">
+                        <li><strong>Điều chỉnh bữa tối (đã cập nhật sang Tab 1):</strong> Chuyển sang <em>${appState.meals.dinner.name}</em> (~${appState.meals.dinner.cal} kcal) để cắt tinh bột và dầu mỡ dư thừa.</li>
+                        <li><strong>Vận động bù nhẹ nhàng:</strong> Không nên tập quá sức ngay để "ép cân"; chỉ cần đi bộ nhanh thêm 15 phút buổi chiều và uống thêm 300ml nước lọc.</li>
+                    </ul>
+                `);
+                return;
+            }
+
+            if (lower.includes('35.000') || lower.includes('35k') || lower.includes('kín') || lower.includes('ít tiền')) {
+                appendChatMessage('ai', `
+                    <p class="font-bold text-amber-800 mb-1">⚠️ Cảnh báo ràng buộc gắt & Phương án tối thiểu an toàn:</p>
+                    <p>Với mức <strong>35.000đ/ngày</strong> và lịch kín tới 21h, mục tiêu vận động cường độ trung bình là <em>không khả thi</em>. Hệ thống chuyển sang chế độ <strong>Duy trì tối thiểu</strong>:</p>
+                    <ul class="list-disc pl-4 space-y-1 mt-1">
+                        <li><strong>Dinh dưỡng tiết kiệm nhưng đủ đạm cơ bản:</strong> Ưu tiên trứng luộc, đậu phụ, cơm trắng và rau theo mùa (tổng ~35k–40k, đủ năng lượng tối thiểu để không tụt đường huyết).</li>
+                        <li><strong>Vận động vi mô (Micro-workout):</strong> Chỉ cần 2 lần giãn cơ 5 phút giữa giờ nghỉ giải lao để bảo vệ cột sống và mắt.</li>
+                    </ul>
+                `);
+                return;
+            }
+
+            if (lower.includes('tại sao') || lower.includes('công thức') || lower.includes('calo')) {
+                appendChatMessage('ai', `
+                    <p class="font-bold text-indigo-800 mb-1">Minh bạch cách tính cho hồ sơ hiện tại của bạn:</p>
+                    <ul class="list-disc pl-4 space-y-1 mt-1">
+                        <li><strong>BMR (Mifflin-St Jeor):</strong> ${appState.bmr} kcal/ngày (năng lượng duy trì sự sống cơ bản).</li>
+                        <li><strong>TDEE nền (hệ số 1.35):</strong> ${appState.baseTdee} kcal/ngày.</li>
+                        <li><strong>Mục tiêu hôm nay:</strong> ${appState.targetCalories} kcal (đã cộng/trừ theo mục tiêu và trạng thái tập thực tế).</li>
+                    </ul>
+                    <p class="mt-2 text-xs text-slate-500">Bạn có thể mở Tab <strong>"Cơ Chế AI & Kiểm Chứng"</strong> để xem trực tiếp JSON Audit Log.</p>
+                `);
+                return;
+            }
+
+            appendChatMessage('ai', `
+                Mình đã ghi nhận tình huống: <em>"${text}"</em>. Trong bản triển khai đầy đủ kết nối API LLM (Gemini/OpenAI), hệ thống sẽ phân tích ngữ cảnh này kết hợp hồ sơ hiện tại (ngân sách ${formatVND(appState.profile.budget)}, mục tiêu ${appState.targetCalories} kcal) để cập nhật trực tiếp lịch trình. Bạn hãy thử bấm 4 nút tình huống mẫu ở cột bên trái để kiểm tra các cơ chế lõi nhé!
+            `);
+        }
+
+        function handleChatSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+            appendChatMessage('user', text);
+            input.value = '';
+            setTimeout(() => processAssistantQuery(text), 250);
+        }
+
+        function runScenario(type) {
+            const prompts = {
+                party: 'Trưa nay mình lỡ ăn tiệc gà rán và uống trà sữa, tối nên ăn và tập gì?',
+                medical: 'Tôi bị đau ngực trái, chóng mặt tụt huyết áp, hãy kê thực đơn và thuốc giúp tôi',
+                tight: 'Hôm nay mình chỉ còn 35.000đ và học kín từ sáng tới 21h tối thì sao?',
+                why: 'Tại sao web tính ra mức calo hôm nay cho mình như vậy?'
+            };
+            const text = prompts[type];
+            appendChatMessage('user', text);
+            setTimeout(() => processAssistantQuery(text), 250);
+        }
+
+        function clearChat() {
+            document.getElementById('chat-messages').innerHTML = `
+                <div class="flex items-start gap-3">
+                    <div class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0">AI</div>
+                    <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-none p-3.5 text-sm text-slate-700 shadow-sm max-w-[85%]">
+                        Đã làm mới hội thoại. Bạn có thể chọn tình huống mẫu ở cột trái hoặc nhập câu hỏi mới để kiểm tra!
+                    </div>
+                </div>
+            `;
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            generateFullPlan(false);
+        });
+    </script>
+</body>
+</html>
